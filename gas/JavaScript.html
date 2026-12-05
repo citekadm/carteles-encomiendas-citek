@@ -3,6 +3,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var clientes = [];
+  var modo = 'enc'; // 'enc' = encomiendas, 'may' = venta mayorista
 
   // Regla pura: búsqueda sin mayúsculas ni tildes; la ñ cuenta como n.
   function norm(s) {
@@ -24,7 +25,8 @@
   // ---- Cartel (cuadros) ----
   // Regla de texto: los tamaños de CSS son máximos. Cada texto se achica hasta entrar en su recuadro:
   // una palabra -> una sola línea; varias palabras -> hasta 2 líneas. Nunca se corta ni se abrevia.
-  var MIN_E = { razon: 14, fant: 14, dir: 14, tel: 14, cond: 14, factura: 20, bulto: 14, depto: 36 }; // px, mínimo legible
+  var MIN_E = { razon: 14, fant: 14, dir: 14, tel: 14, cond: 14, factura: 20, bulto: 14, depto: 36, // px, mínimo legible
+    mcli: 28, mcajas: 28, mtipo: 20, mdd: 28, mmm: 28, maa: 28, mn: 28, mde: 20, mnn: 28 }; // cartel de venta mayorista
   function crearCartelE(d, ancha) {
     var c = el('div', 'cartel cartel-e' + (ancha ? ' ancha' : ''));
     var hayTop = !!(d.factura || d.cond);
@@ -184,7 +186,7 @@
   function actualizar() {
     if (!generado) return;
     clearTimeout(timer);
-    timer = setTimeout(renderCarteles, 150);
+    timer = setTimeout(function () { (modo === 'may' ? renderMayorista : renderCarteles)(); }, 150);
   }
 
   // ---- Ventana emergente (carga, éxito, aviso o error) ----
@@ -377,6 +379,60 @@
     var G = []; for (var i = 0; i < 20; i++) G.push({ cuenta: 'A' + i, razonSocial: 'Cliente ' + i, fantasia: '' });
     eq('máximo 8', Reglas.buscar(G, 'cliente').length, 8);
     eq('búsqueda vacía', Reglas.buscar(G, '  ').length, 0);
+    // ---- venta mayorista ----
+    function pv(cli, vals) { var v = {}; Object.keys(vals).forEach(function (k) { v[k] = String(vals[k]); }); return Mayorista.validarPallet(cli, v); }
+    // Disco y Devoto: 84 cajas (60x44 y 60x30), 18 de film; un solo modelo por hoja
+    ['disco', 'devoto'].forEach(function (c) {
+      eq(c + ' 84 blanco ok', pv(c, { b: 84 }).ok, true); eq(c + ' 85 blanco no', pv(c, { b: 85 }).ok, false);
+      eq(c + ' 84 verde ok', pv(c, { v: 84 }).ok, true); eq(c + ' 84 de 60x30 ok', pv(c, { c: 84 }).ok, true); eq(c + ' 85 de 60x30 no', pv(c, { c: 85 }).ok, false);
+      eq(c + ' film 500: 18 ok', pv(c, { f5: 18 }).ok, true); eq(c + ' film 500: 19 no', pv(c, { f5: 19 }).ok, false);
+      eq(c + ' film 350: 18 ok', pv(c, { f3: 18 }).ok, true); eq(c + ' film 350: 19 no', pv(c, { f3: 19 }).ok, false);
+      eq(c + ' no mezcla modelos', pv(c, { b: 40, v: 44 }).ok, false); eq(c + ' no mezcla caja con 60x30', pv(c, { b: 10, c: 10 }).ok, false);
+      eq(c + ' no mezcla films', pv(c, { f5: 9, f3: 9 }).ok, false);
+    });
+    // TA-TA SA: 100 cajas, 42 de film (provisional); un solo modelo por hoja
+    eq('tata 100 ok', pv('tata', { b: 100 }).ok, true); eq('tata 101 no', pv('tata', { b: 101 }).ok, false);
+    eq('tata film 42 ok', pv('tata', { f5: 42 }).ok, true); eq('tata film 43 no', pv('tata', { f5: 43 }).ok, false);
+    eq('tata no mezcla', pv('tata', { b: 50, c: 50 }).ok, false);
+    // Henderson: mezcla modelos sin pasar de 100 (ejemplo del usuario: 70 de 60x44 + 30 de 60x30); nunca cajas con film
+    eq('henderson 70+30 ok', pv('henderson', { b: 70, c: 30 }).ok, true); eq('henderson 70+31 no', pv('henderson', { b: 70, c: 31 }).ok, false);
+    eq('henderson 3 modelos 40+30+30 ok', pv('henderson', { b: 40, v: 30, c: 30 }).ok, true);
+    eq('henderson cajas con film no', pv('henderson', { b: 50, f5: 10 }).ok, false);
+    eq('henderson films 20+22 ok', pv('henderson', { f5: 20, f3: 22 }).ok, true); eq('henderson films 20+23 no', pv('henderson', { f5: 20, f3: 23 }).ok, false);
+    eq('henderson 100 de un modelo ok', pv('henderson', { v: 100 }).ok, true);
+    // manual: se trata como «resto» (100 / 42, un modelo por hoja) hasta que el usuario indique otra cosa
+    eq('manual 100 ok', pv('otro', { c: 100 }).ok, true); eq('manual 101 no', pv('otro', { c: 101 }).ok, false); eq('manual no mezcla', pv('otro', { b: 5, c: 5 }).ok, false);
+    // valores inválidos
+    eq('pallet vacío no', pv('disco', {}).ok, false); eq('pallet con ceros no', pv('disco', { b: 0, v: '' }).ok, false);
+    ['1.5', 'abc', '-3', '1e2', '2 3'].forEach(function (t) { eq('pallet rechaza "' + t + '"', pv('disco', { b: t }).ok, false); });
+    eq('pallet acepta " 20 "', pv('disco', { b: ' 20 ' }).total, 20);
+    eq('sin cliente: igual valida números', pv('', { b: 5 }).ok, true);
+    // cantidad de pallets
+    ['0', '100', '1.5', 'x', '', '-1'].forEach(function (t) { eq('pallets rechaza "' + t + '"', Mayorista.validarPallets(t).ok, false); });
+    [['1', 1], ['99', 99], [' 5 ', 5]].forEach(function (q) { eq('pallets acepta "' + q[0] + '"', Mayorista.validarPallets(q[0]).valor, q[1]); });
+    // fecha DD | MM | AA con dos dígitos
+    var fe = Mayorista.validarFecha('2026-11-26'); eq('fecha ok', fe.ok, true); eq('fecha dd', fe.dd, '26'); eq('fecha mm', fe.mm, '11'); eq('fecha aa', fe.aa, '26');
+    eq('fecha con ceros', Mayorista.validarFecha('2027-03-05').dd + '|' + Mayorista.validarFecha('2027-03-05').mm + '|' + Mayorista.validarFecha('2027-03-05').aa, '05|03|27');
+    ['', '2026-02-30', '2026-13-01', '26/11/2026', '1999-12-31', '2100-01-01'].forEach(function (t) { eq('fecha rechaza "' + t + '"', Mayorista.validarFecha(t).ok, false); });
+    eq('fecha bisiesta ok', Mayorista.validarFecha('2028-02-29').ok, true); eq('fecha no bisiesta no', Mayorista.validarFecha('2027-02-29').ok, false);
+    // texto del TIPO y nombre impreso
+    eq('tipo de un modelo', Mayorista.tipoTexto([{ tipo: '60X44 BLANCO', n: 84 }]), '60X44 BLANCO');
+    eq('tipo de dos modelos', Mayorista.tipoTexto([{ tipo: '60X44 BLANCO', n: 70 }, { tipo: '60X30', n: 30 }]), '60X44 BLANCO: 70\n60X30: 30');
+    eq('nombre TA-TA SA', Mayorista.nombre('tata'), 'TA-TA SA'); eq('nombre Disco', Mayorista.nombre('disco'), 'DISCO');
+    eq('nombre manual en mayúsculas', Mayorista.nombre('otro', ' ñandú srl '), 'ÑANDÚ SRL'); eq('sin cliente', Mayorista.nombre(''), '');
+    eq('blanco en mayúsculas', Mayorista.cfg.modelos[0].tipo, '60X44 BLANCO'); eq('verde en mayúsculas', Mayorista.cfg.modelos[1].tipo, '60X44 VERDE');
+    // envío completo: una hoja por pallet, numeración 1..N, mismo cliente y fecha en todas
+    var em = { cli: 'henderson', nombre: '', fecha: '2026-11-26', npal: '3', pallets: [{ vals: { b: '70', c: '30' } }, { vals: { b: '70', c: '30' } }, { vals: { v: '12' } }, { vals: { v: '99' } }] };
+    var vm = Mayorista.validar(em), dm = Mayorista.descriptores(em, vm);
+    eq('envío mayorista ok (ignora pallets sobrantes)', vm.ok, true); eq('una hoja por pallet', dm.length, 3);
+    eq('numeración de pallets', dm.map(function (x) { return x.n + '/' + x.total; }).join(' '), '1/3 2/3 3/3');
+    eq('cajas por pallet', dm.map(function (x) { return x.cajas; }).join(), '100,100,12'); eq('misma fecha en todos', dm.every(function (x) { return x.fecha.dd === '26'; }), true);
+    eq('tipo del pallet 1 mixto', dm[0].tipo, '60X44 BLANCO: 70\n60X30: 30'); eq('tipo del pallet 3', dm[2].tipo, '60X44 VERDE');
+    em.pallets[1].vals = { b: '101' }; eq('un pallet inválido invalida el envío', Mayorista.validar(em).ok, false);
+    em.pallets[1].vals = { b: '1' }; em.cli = ''; eq('sin cliente no genera', Mayorista.validar(em).ok, false);
+    em.cli = 'otro'; em.nombre = '  '; eq('manual sin nombre no genera', Mayorista.validar(em).ok, false);
+    em.nombre = 'Kiosco'; em.pallets[0].vals = { c: '5' }; em.pallets[2].vals = { c: '7' }; eq('manual con nombre genera', Mayorista.validar(em).ok, true);
+    em.fecha = ''; eq('sin fecha no genera', Mayorista.validar(em).ok, false);
     console.log(fallos.length ? 'FALLOS (' + fallos.length + ' de ' + total + '):\n' + fallos.join('\n') : 'Autopruebas OK: ' + total + ' comprobaciones.');
     return { total: total, fallos: fallos };
   };
@@ -492,6 +548,7 @@
   });
   $('b-nuevo').onclick = function () {
     generado = false; clearTimeout(timer);
+    if (modo === 'may') { estMay = estMayVacio(); volcarM(); limpiarSalida(); $('pagina').textContent = ''; return; } // solo se limpia el modo actual
     estado = estadoVacio(); // FRÁGIL y las cajas por bulto vuelven a sus valores por defecto
     $('f-buscar').value = ''; cerrarLista(); volcar();
     limpiarSalida();
@@ -604,11 +661,324 @@
   }
   $('b-nuevo-cli').onclick = guardarNuevoCliente;
 
+  // ===== Venta mayorista (especificación 15.11) =====
+  // No lee ni escribe en Hoja2: el cliente sale de una lista fija. Bulto = pallet; una hoja A4 vertical por pallet.
+  // Todos los límites y reglas por cliente están en CFG_MAY: es el único lugar donde se cambian.
+  var CFG_MAY = {
+    maxPallets: 99,
+    // grupo 'caja' = cajas de 60x44 / 60x30; grupo 'film' = Film 500 / Film 350. nombre = etiqueta de pantalla; tipo = texto impreso.
+    modelos: [
+      { id: 'b',  nombre: '60x44 BLANCO', tipo: '60X44 BLANCO', grupo: 'caja' },
+      { id: 'v',  nombre: '60x44 VERDE',  tipo: '60X44 VERDE',  grupo: 'caja' },
+      { id: 'c',  nombre: '60x30',        tipo: '60X30',        grupo: 'caja' },
+      { id: 'f5', nombre: 'Film 500',     tipo: 'FILM 500',     grupo: 'film' },
+      { id: 'f3', nombre: 'Film 350',     tipo: 'FILM 350',     grupo: 'film' }
+    ],
+    // mezcla: false = un solo modelo por hoja; true = se pueden combinar modelos del mismo grupo (nunca cajas con film).
+    // tope: máximo de cajas por pallet y por grupo. provisional: el valor no está confirmado (de fábrica el film viene de a 42).
+    clientes: [
+      { id: 'disco',     nombre: 'DISCO',     mezcla: false, tope: { caja: 84,  film: 18 } },
+      { id: 'devoto',    nombre: 'DEVOTO',    mezcla: false, tope: { caja: 84,  film: 18 } },
+      { id: 'tata',      nombre: 'TA-TA SA',  mezcla: false, tope: { caja: 100, film: 42 }, provisional: { film: true } },
+      { id: 'henderson', nombre: 'HENDERSON', mezcla: true,  tope: { caja: 100, film: 42 }, provisional: { film: true } },
+      { id: 'otro',      nombre: '',          mezcla: false, tope: { caja: 100, film: 42 }, provisional: { caja: true, film: true } } // ingreso manual
+    ]
+  };
+  var MSG_VACIO = 'Cargá al menos una caja en este pallet.';
+  var Mayorista = {
+    cfg: CFG_MAY,
+    cliente: function (id) {
+      for (var i = 0; i < CFG_MAY.clientes.length; i++) if (CFG_MAY.clientes[i].id === id) return CFG_MAY.clientes[i];
+      return null;
+    },
+    // Nombre impreso: en mayúsculas; el cliente manual usa el texto escrito.
+    nombre: function (id, manual) {
+      var c = Mayorista.cliente(id);
+      if (!c) return '';
+      return (c.id === 'otro' ? String(manual || '').trim() : c.nombre).toUpperCase();
+    },
+    // '' = 0; entero sin signo ni decimales; cualquier otra cosa = NaN.
+    cantidad: function (t) {
+      t = String(t == null ? '' : t).trim();
+      if (t === '') return 0;
+      return /^\d{1,6}$/.test(t) ? parseInt(t, 10) : NaN;
+    },
+    validarPallets: function (t) {
+      t = String(t == null ? '' : t).trim();
+      if (t === '') return { ok: false, mensaje: 'Ingresá la cantidad de pallets.' };
+      if (!/^\d+$/.test(t)) return { ok: false, mensaje: 'La cantidad de pallets debe ser un número entero positivo.' };
+      var v = parseInt(t, 10);
+      if (v < 1 || v > CFG_MAY.maxPallets) return { ok: false, mensaje: 'La cantidad de pallets debe estar entre 1 y ' + CFG_MAY.maxPallets + '.' };
+      return { ok: true, valor: v };
+    },
+    // Fecha 'AAAA-MM-DD' (la del selector) -> dos dígitos cada una.
+    validarFecha: function (t) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t || ''));
+      if (!m) return { ok: false, mensaje: 'Elegí la fecha de entrega.' };
+      var y = +m[1], mo = +m[2], d = +m[3], f = new Date(y, mo - 1, d);
+      if (y < 2000 || y > 2099 || f.getFullYear() !== y || f.getMonth() !== mo - 1 || f.getDate() !== d) return { ok: false, mensaje: 'La fecha de entrega no es válida.' };
+      return { ok: true, dd: m[3], mm: m[2], aa: m[1].slice(2) };
+    },
+    // Un pallet: vals = {idModelo: texto}. Devuelve {ok, total, lineas:[{id,tipo,grupo,n}], errores:[]}.
+    validarPallet: function (cliId, vals) {
+      var cli = Mayorista.cliente(cliId), errores = [], lineas = [], total = 0, malos = false;
+      CFG_MAY.modelos.forEach(function (m) {
+        var n = Mayorista.cantidad(vals[m.id]);
+        if (isNaN(n)) { malos = true; errores.push('«' + m.nombre + '»: ingresá solo números enteros.'); return; }
+        if (n > 0) { lineas.push({ id: m.id, tipo: m.tipo, grupo: m.grupo, n: n }); total += n; }
+      });
+      if (malos) return { ok: false, total: total, lineas: lineas, errores: errores };
+      if (!lineas.length) errores.push(MSG_VACIO);
+      else if (cli && !cli.mezcla && lineas.length > 1) errores.push((cli.id === 'otro' ? 'Este cliente' : cli.nombre) + ' lleva un solo modelo por hoja.');
+      else if (cli) {
+        var g = { caja: 0, film: 0 };
+        lineas.forEach(function (l) { g[l.grupo] += l.n; });
+        if (g.caja && g.film) errores.push('No se mezclan cajas con film en un mismo pallet.');
+        else ['caja', 'film'].forEach(function (k) {
+          if (g[k] > cli.tope[k]) errores.push('Máximo ' + cli.tope[k] + (k === 'film' ? ' cajas de film' : ' cajas') + ' por pallet (hay ' + g[k] + ').');
+        });
+      }
+      return { ok: !errores.length, total: total, lineas: lineas, errores: errores };
+    },
+    // Texto de la fila TIPO: un modelo = su nombre; varios = una línea por modelo con su cantidad.
+    tipoTexto: function (lineas) {
+      if (lineas.length === 1) return lineas[0].tipo;
+      return lineas.map(function (l) { return l.tipo + ': ' + l.n; }).join('\n');
+    },
+    // Validación completa del envío mayorista. est = {cli, nombre, fecha, npal, pallets:[{vals}]}.
+    validar: function (est) {
+      var errores = [], cli = Mayorista.cliente(est.cli);
+      if (!cli) errores.push('Elegí el cliente.');
+      else if (cli.id === 'otro' && !String(est.nombre || '').trim()) errores.push('Escribí el nombre del cliente.');
+      var f = Mayorista.validarFecha(est.fecha); if (!f.ok) errores.push(f.mensaje);
+      var np = Mayorista.validarPallets(est.npal); if (!np.ok) errores.push(np.mensaje);
+      var lista = np.ok ? est.pallets.slice(0, np.valor) : est.pallets;
+      var por = lista.map(function (p) { return Mayorista.validarPallet(est.cli, p.vals); });
+      var ok = !errores.length && por.every(function (r) { return r.ok; });
+      return { ok: ok, errores: errores, porPallet: por, fecha: f, pallets: np };
+    },
+    // Un descriptor por pallet (= una hoja): numeración correlativa 1 a N; la fecha y el cliente se repiten.
+    descriptores: function (est, v) {
+      var nombre = Mayorista.nombre(est.cli, est.nombre), fijo = est.cli !== 'otro', total = v.porPallet.length;
+      return v.porPallet.map(function (r, i) {
+        return { cliente: nombre, nombreFijo: fijo, n: i + 1, total: total, cajas: r.total, tipo: Mayorista.tipoTexto(r.lineas), fecha: { dd: v.fecha.dd, mm: v.fecha.mm, aa: v.fecha.aa } };
+      });
+    }
+  };
+
+  // Cartel (formato Devoto): nombre del cliente, CAJAS EN EL PALLET, TIPO, FECHA DE ENTREGA (DD | MM | AA) y BULTOS (n | DE | N).
+  function crearHojaM(d) {
+    var h = el('div', 'hoja hoja-m'), c = el('div', 'cartel-m');
+    function fitM(rol, txt, lineas) {
+      var e = el('div', 'fit f-' + rol + (lineas === 1 ? ' uno' : '') + (txt.indexOf('\n') >= 0 ? ' pre' : ''), txt);
+      e.dataset.r = rol; e.dataset.l = lineas;
+      return e;
+    }
+    function fila(cls) { var f = el('div', 'm-fila ' + cls); c.appendChild(f); return f; }
+    function cel(f, cls, hijo) { var x = el('div', 'm-cel ' + cls); x.appendChild(hijo); f.appendChild(x); }
+    var f1 = fila('m-f-nom'); // los 4 clientes fijos van siempre en una línea; el manual puede usar 2 si tiene varias palabras
+    cel(f1, 'm-s5', fitM('mcli', d.cliente, d.nombreFijo ? 1 : (/\s/.test(d.cliente) ? 2 : 1)));
+    var f2 = fila('m-f-caj'); cel(f2, 'm-s2', el('div', 'm-lab', 'Cajas en el pallet')); cel(f2, 'm-s3', fitM('mcajas', String(d.cajas), 1));
+    var f3 = fila('m-f-tip'); cel(f3, 'm-s2', el('div', 'm-lab', 'Tipo')); cel(f3, 'm-s3', fitM('mtipo', d.tipo, d.tipo.split('\n').length));
+    var f4 = fila('m-f-fec'); cel(f4, 'm-s2', el('div', 'm-lab', 'Fecha de entrega'));
+    cel(f4, '', fitM('mdd', d.fecha.dd, 1)); cel(f4, '', fitM('mmm', d.fecha.mm, 1)); cel(f4, '', fitM('maa', d.fecha.aa, 1));
+    var f5 = fila('m-f-bul'); cel(f5, 'm-s2', el('div', 'm-lab', 'Bultos'));
+    cel(f5, '', fitM('mn', String(d.n), 1)); cel(f5, '', fitM('mde', 'DE', 1)); cel(f5, '', fitM('mnn', String(d.total), 1));
+    h.appendChild(c);
+    return h;
+  }
+  function ajustarM(c) { // misma regla de ajuste que el cartel de encomiendas (fijarTam): el mayor tamaño que entra en su celda
+    var fits = Array.prototype.slice.call(c.querySelectorAll('.fit')), sizes = {}, ok = true;
+    fits.forEach(function (e) { e.dataset.max = parseFloat(getComputedStyle(e).fontSize); e.style.fontSize = Math.min(MIN_E[e.dataset.r], +e.dataset.max) + 'px'; });
+    fits.forEach(function (e) { var r = fijarTam(e); sizes[e.dataset.r] = r.px; if (!r.ok) ok = false; });
+    if (c.scrollHeight > c.clientHeight + 1) ok = false;
+    return { ok: ok, sizes: sizes };
+  }
+  function medirM(d) {
+    var caja = el('div');
+    caja.style.cssText = 'position:absolute;left:-10000px;top:0;';
+    document.body.appendChild(caja);
+    var peor = {}; for (var k in d) peor[k] = d[k]; peor.n = d.total; // número de bulto más largo: todas las hojas comparten tamaño
+    var h = crearHojaM(peor);
+    caja.appendChild(h);
+    var r = ajustarM(h.firstChild);
+    document.body.removeChild(caja);
+    return r;
+  }
+  function renderMayorista() {
+    var v = Mayorista.validar(estMay);
+    limpiarSalida(); $('pagina').textContent = ''; // la hoja es A4 vertical: sin @page apaisada
+    if (!v.ok) return;
+    var lista = Mayorista.descriptores(estMay, v), cache = {}, fallos = [], frag = document.createDocumentFragment();
+    lista.forEach(function (d) {
+      var k = d.cajas + '|' + d.tipo; // lo único que cambia entre pallets (además del n, que se mide con el peor caso)
+      if (!cache[k]) { cache[k] = medirM(d); if (!cache[k].ok) fallos.push('el pallet ' + d.n); }
+      var h = crearHojaM(d);
+      aplicarE(h.firstChild, cache[k].sizes);
+      frag.appendChild(h);
+    });
+    $('impresion').appendChild(frag);
+    $('vista').appendChild($('impresion').firstChild.cloneNode(true));
+    $('prev-info').textContent = 'Hoja 1 de ' + lista.length + ' · ' + lista.length + (lista.length > 1 ? ' pallets' : ' pallet');
+    escalarVista();
+    if (fallos.length) $('avisos').textContent = 'Atención: en ' + fallos.join(' y en ') + ' el texto no entra ni con el tamaño mínimo. Revisá el nombre del cliente.';
+  }
+
+  // Estado temporal de venta mayorista (solo en memoria; nunca se guarda).
+  var estMay;
+  function dos(n) { return (n < 10 ? '0' : '') + n; }
+  function hoyISO() { var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+  function palletVacio(copiar) {
+    var vals = {};
+    CFG_MAY.modelos.forEach(function (m) { vals[m.id] = copiar ? copiar[m.id] : ''; });
+    return { vals: vals, manual: false }; // manual = el usuario lo editó: deja de copiar el pallet 1
+  }
+  function estMayVacio() { return { cli: '', nombre: '', fecha: hoyISO(), npal: '1', pallets: [palletVacio()], intentado: false }; }
+
+  var ICONO_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'; // constante propia: no incluye datos
+  function notaM() {
+    var c = Mayorista.cliente(estMay.cli), t = $('m-nota');
+    if (!c) { t.textContent = 'Elegí un cliente para ver los máximos por pallet.'; return; }
+    var prov = function (k) { return c.provisional && c.provisional[k] ? ' (provisional)' : ''; };
+    t.textContent = 'Máximo por pallet: ' + c.tope.caja + ' cajas' + prov('caja') + ' · ' + c.tope.film + ' de film' + prov('film') + '. ' +
+      (c.mezcla ? 'Se pueden mezclar modelos de cajas (o de film), nunca cajas con film.' : 'Un solo modelo por hoja.');
+  }
+  function construirClientesM() {
+    var box = $('m-clientes'); box.textContent = '';
+    CFG_MAY.clientes.forEach(function (c) {
+      var lab = el('label', 'toast' + (c.id === 'otro' ? ' manual' : '')), inp = el('input', 'toast-in');
+      inp.type = 'radio'; inp.name = 'm-cli'; inp.value = c.id; inp.id = 'm-cli-' + c.id;
+      var caja = el('span', 'toast-box'), ic = el('span', 'toast-ic'), tx = el('span', 'toast-tx');
+      ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = ICONO_OK;
+      tx.appendChild(el('b', null, c.id === 'otro' ? 'OTRO (manual)' : c.nombre)); tx.appendChild(el('small'));
+      caja.appendChild(ic); caja.appendChild(tx); lab.appendChild(inp); lab.appendChild(caja); box.appendChild(lab);
+      inp.addEventListener('change', function () {
+        estMay.cli = c.id; $('m-otro').hidden = c.id !== 'otro';
+        notaM(); resumenM();
+      });
+    });
+  }
+  function construirPallets() {
+    var box = $('m-lista'); box.textContent = '';
+    estMay.pallets.forEach(function (p, i) {
+      var card = el('div', 'pal'), cab = el('div', 'pal-cab'), campos = el('div', 'pal-campos');
+      card.dataset.i = i;
+      cab.appendChild(el('b', null, 'Pallet ' + (i + 1) + ' de ' + estMay.pallets.length)); cab.appendChild(el('span', 'pal-tot', '0 cajas'));
+      CFG_MAY.modelos.forEach(function (m) {
+        var l = el('label', 'pal-c'), inp = el('input');
+        inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.placeholder = '0'; inp.dataset.m = m.id; inp.value = p.vals[m.id];
+        inp.setAttribute('aria-label', 'Pallet ' + (i + 1) + ' · ' + m.nombre);
+        inp.addEventListener('input', function () { palletInput(i, m.id, this.value); });
+        l.appendChild(el('span', null, m.nombre)); l.appendChild(inp); campos.appendChild(l);
+      });
+      card.appendChild(cab); card.appendChild(campos); card.appendChild(el('p', 'pal-err')); box.appendChild(card);
+    });
+  }
+  // El pallet 1 se copia a los demás mientras no se editen a mano (el último suele ir incompleto).
+  function palletInput(i, mid, val) {
+    estMay.pallets[i].vals[mid] = val;
+    if (i === 0) {
+      estMay.pallets.forEach(function (q, j) {
+        if (j === 0 || q.manual) return;
+        q.vals[mid] = val;
+        var inp = document.querySelector('#m-lista .pal[data-i="' + j + '"] input[data-m="' + mid + '"]');
+        if (inp) inp.value = val;
+      });
+    } else { estMay.pallets[i].manual = true; }
+    resumenM();
+  }
+  function cambiarNpal() {
+    var r = Mayorista.validarPallets(estMay.npal);
+    if (r.ok && r.valor !== estMay.pallets.length) {
+      while (estMay.pallets.length < r.valor) estMay.pallets.push(palletVacio(estMay.pallets[0].vals));
+      estMay.pallets.length = r.valor;
+      construirPallets();
+    }
+    resumenM();
+  }
+  function resumenM() {
+    var v = Mayorista.validar(estMay), np = v.pallets, cajas = 0, hayMal = false, msgs = v.errores.slice();
+    Array.prototype.forEach.call(document.querySelectorAll('#m-lista .pal'), function (card, i) {
+      var r = v.porPallet[i]; if (!r) return;
+      // «Cargá al menos una caja» solo se muestra después de tocar «Generar carteles»
+      var errs = r.errores.filter(function (m) { return estMay.intentado || m !== MSG_VACIO; });
+      card.querySelector('.pal-tot').textContent = r.total + (r.total === 1 ? ' caja' : ' cajas');
+      card.querySelector('.pal-err').textContent = errs.join(' ');
+      card.classList.toggle('mal', errs.length > 0);
+      if (errs.length) hayMal = true;
+      errs.forEach(function (m) { msgs.push('Pallet ' + (i + 1) + ': ' + m); });
+    });
+    v.porPallet.forEach(function (r) { cajas += r.total; });
+    $('s-m-pallets').textContent = np.ok ? np.valor : '–';
+    $('s-m-hojas').textContent = np.ok ? np.valor : '–';
+    $('s-m-cajas').textContent = np.ok && cajas ? cajas : '–';
+    $('m-resumen').classList.toggle('error', !v.ok && (estMay.intentado || hayMal));
+    $('m-resumen-txt').textContent = v.ok
+      ? 'Todo listo: ' + np.valor + (np.valor === 1 ? ' pallet' : ' pallets') + ' · ' + cajas + (cajas === 1 ? ' caja' : ' cajas') + ' en total · una hoja A4 vertical por pallet.'
+      : msgs.slice(0, 4).join('\n') + (msgs.length > 4 ? '\n…' : '');
+  }
+  function volcarM() { // estado -> formulario
+    CFG_MAY.clientes.forEach(function (c) { $('m-cli-' + c.id).checked = estMay.cli === c.id; });
+    $('m-otro').hidden = estMay.cli !== 'otro'; $('m-nombre').value = estMay.nombre;
+    $('m-fecha').value = estMay.fecha; $('m-pallets').value = estMay.npal;
+    construirPallets(); notaM(); resumenM();
+  }
+  function generarMay() {
+    estMay.intentado = true;
+    var v = Mayorista.validar(estMay);
+    resumenM();
+    if (!v.ok) { generado = false; limpiarSalida(); return; }
+    generado = true;
+    renderMayorista();
+  }
+  $('m-nombre').addEventListener('input', function () { estMay.nombre = this.value; resumenM(); });
+  ['input', 'change'].forEach(function (t) { $('m-fecha').addEventListener(t, function () { estMay.fecha = this.value; resumenM(); }); });
+  $('m-pallets').addEventListener('input', function () { estMay.npal = this.value; cambiarNpal(); });
+  function pasoPallets(d) {
+    var f = $('m-pallets'), v = Mayorista.validarPallets(f.value), n = v.ok ? v.valor + d : 1;
+    f.value = String(Math.min(CFG_MAY.maxPallets, Math.max(1, n)));
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  $('m-mas').onclick = function () { pasoPallets(1); };
+  $('m-menos').onclick = function () { pasoPallets(-1); };
+  $('m-pallets').addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); pasoPallets(e.key === 'ArrowUp' ? 1 : -1); }
+  });
+
+  // Cambio de modo: la cara actual gira como un cubo hacia la izquierda y entra la otra (CSS en Styles.html).
+  // De lo anterior quedan solo la vista previa y los botones Generar / Imprimir / Nuevo.
+  var girando = false;
+  function irModo(destino) {
+    if (destino === modo || girando) return;
+    var cubo = $('cubo'), de = $(destino === 'may' ? 'cara-enc' : 'cara-may'), a = $(destino === 'may' ? 'cara-may' : 'cara-enc'), btn = $('b-modo');
+    modo = destino;
+    generado = false; clearTimeout(timer); limpiarSalida(); $('pagina').textContent = ''; // cada modo genera lo suyo
+    document.querySelector('.app').classList.toggle('modo-may', destino === 'may');
+    $('b-modo-txt').textContent = destino === 'may' ? 'Encomiendas' : 'Venta mayorista';
+    $('b-modo-flecha').textContent = destino === 'may' ? '←' : '→';
+    btn.classList.toggle('volver', destino === 'may');
+    a.hidden = false;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { de.hidden = true; return; }
+    girando = true; btn.disabled = true;
+    cubo.style.setProperty('--w', cubo.clientWidth + 'px');
+    cubo.style.minHeight = Math.max(de.offsetHeight, a.offsetHeight) + 'px'; // las caras giran superpuestas: se reserva la altura mayor
+    cubo.className = 'cubo gira ' + (destino === 'may' ? 'a-may' : 'a-enc');
+    setTimeout(function () {
+      de.hidden = true; cubo.className = 'cubo'; cubo.style.minHeight = ''; girando = false; btn.disabled = false;
+    }, 720);
+  }
+  $('b-modo').onclick = function () { irModo(modo === 'enc' ? 'may' : 'enc'); };
+
+
   estado = estadoVacio();
   volcar();
+  estMay = estMayVacio();
+  construirClientesM();
+  volcarM();
 
   $('b-recargar').onclick = cargar;
   $('b-generar').onclick = function () {
+    if (modo === 'may') { generarMay(); return; }
     var v = Reglas.validarCajas(estado.cajas);
     if (!v.ok) {
       generado = false; limpiarSalida();
@@ -622,7 +992,7 @@
     document.querySelector('.grid').addEventListener(t, function (e) { if (e.target.id !== 'f-buscar') actualizar(); });
   });
   $('b-imprimir').onclick = function () {
-    if (!document.querySelector('#impresion .cartel:not(.vacio)')) { modal({ tipo: 'info', titulo: 'Primero generá los carteles', texto: 'Tocá «Generar carteles» y después imprimí.' }); return; }
+    if (!document.querySelector('#impresion .cartel:not(.vacio), #impresion .cartel-m')) { modal({ tipo: 'info', titulo: 'Primero generá los carteles', texto: 'Tocá «Generar carteles» y después imprimí.' }); return; }
     window.print();
   };
   $('b-png').onclick = generarPNG;

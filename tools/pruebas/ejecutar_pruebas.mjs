@@ -49,4 +49,54 @@ for (const c of casos) {
   await p.pdf({ path: path.join(salida, c.id + '.pdf'), preferCSSPageSize: true, printBackground: true });
   await p.emulateMedia({ media: 'screen' });
 }
+
+// ---- Venta mayorista (casos_mayorista.json): una hoja A4 vertical por pallet; los casos «mal» no deben generar nada ----
+const mayoristas = JSON.parse(fs.readFileSync(path.join(aqui, 'casos_mayorista.json'), 'utf8'));
+await p.click('#b-modo');
+await p.waitForTimeout(900); // espera el giro del cubo
+console.log('modo mayorista | cara visible:', await p.evaluate(() => (document.getElementById('cara-may').hidden ? 'NO' : 'sí') + ', encomiendas oculta: ' + document.getElementById('cara-enc').hidden));
+for (const c of mayoristas) {
+  await p.click('#b-nuevo');
+  await p.click('#m-cli-' + c.cli, { force: true });
+  if (c.nombre) await p.fill('#m-nombre', c.nombre);
+  await p.fill('#m-fecha', c.fecha || '');
+  await p.fill('#m-pallets', String(c.npal));
+  for (let i = 0; i < c.pallets.length; i++) {
+    const vals = c.pallets[i];
+    if (!vals) continue; // null = queda copiado del pallet 1
+    for (const [m, v] of Object.entries(vals)) await p.fill('#m-lista .pal[data-i="' + i + '"] input[data-m="' + m + '"]', v);
+  }
+  const t0 = Date.now();
+  await p.click('#b-generar');
+  await p.waitForTimeout(400);
+  const ms = Date.now() - t0;
+  await p.emulateMedia({ media: 'print' });
+  const r = await p.evaluate(() => {
+    const out = { hojas: document.querySelectorAll('#impresion .hoja-m').length, mal: [], tam: {} };
+    document.querySelectorAll('#impresion .cartel-m').forEach((cartel, i) => {
+      cartel.querySelectorAll('.fit').forEach(e => {
+        const padre = e.parentElement, cs = getComputedStyle(padre), lh = parseFloat(getComputedStyle(e).lineHeight), alto = e.getBoundingClientRect().height;
+        const interior = padre.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        const lineas = Math.round(alto / lh), rol = e.dataset.r;
+        if (i === 0) out.tam[rol] = getComputedStyle(e).fontSize + ' ' + lineas + 'L';
+        if (e.scrollWidth > e.clientWidth + 1 || alto > interior + 1 || lineas > +e.dataset.l) out.mal.push('hoja ' + (i + 1) + ' ' + rol);
+      });
+      if (cartel.scrollHeight > cartel.clientHeight + 1 || cartel.scrollWidth > cartel.clientWidth + 1) out.mal.push('hoja ' + (i + 1) + ' desborda');
+    });
+    out.aviso = document.getElementById('avisos').textContent;
+    out.resumen = document.getElementById('m-resumen-txt').textContent.split('\n')[0];
+    out.textos = [...document.querySelectorAll('#impresion .hoja-m:first-child .fit')].map(e => e.textContent.replace(/\n/g, ' / ')).join(' | ');
+    return out;
+  });
+  if (r.hojas !== c.hojas) r.mal.push('HOJAS: esperaba ' + c.hojas + ' y hay ' + r.hojas);
+  console.log(c.id, '|', ms + ' ms | hojas', r.hojas, '| desbordes:', r.mal.length ? r.mal.slice(0, 5).join(', ') : 'ninguno', r.aviso ? '| AVISO: ' + r.aviso : '');
+  console.log('   hoja 1:', r.textos || '(sin hojas)', '|', r.resumen);
+  if (r.hojas) console.log('   tamaños de la hoja 1:', JSON.stringify(r.tam));
+  await p.screenshot({ path: path.join(salida, c.id + '.png'), fullPage: false });
+  if (r.hojas) await p.pdf({ path: path.join(salida, c.id + '.pdf'), preferCSSPageSize: true, printBackground: true });
+  await p.emulateMedia({ media: 'screen' });
+}
+await p.click('#b-modo');
+await p.waitForTimeout(900);
+console.log('de vuelta a encomiendas | cara visible:', await p.evaluate(() => (document.getElementById('cara-enc').hidden ? 'NO' : 'sí') + ', mayorista oculta: ' + document.getElementById('cara-may').hidden));
 await b.close();

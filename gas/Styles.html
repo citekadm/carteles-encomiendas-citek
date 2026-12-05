@@ -27,10 +27,10 @@ body { margin: 0; color: var(--txt); font: 15px/1.45 Inter, "Segoe UI", system-u
 .estado::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #6b7282; }
 .estado.ok { color: var(--txt); } .estado.ok::before { background: var(--ok); box-shadow: 0 0 9px rgba(95,208,160,.85); }
 .estado.error { color: var(--err); } .estado.error::before { background: var(--err); box-shadow: 0 0 9px rgba(255,143,160,.8); }
-.grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr); gap: 24px; align-items: start; }
+.grid { display: grid; grid-template-columns: minmax(0,2.15fr) minmax(0,1fr); gap: 24px; align-items: start; }
 .col, .col2, .col3 { display: flex; flex-direction: column; gap: 24px; }
-@media (max-width: 1000px) { .grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .col3 { grid-column: 1 / -1; } #prev { max-width: 440px; width: 100%; align-self: center; } }
-@media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .grid { grid-template-columns: minmax(0,1fr); } #prev { max-width: 440px; width: 100%; align-self: center; } }
+@media (max-width: 700px) { .cara-enc, .cara-may { grid-template-columns: 1fr; } }
 .card { position: relative; background: var(--cara); border: 1px solid var(--linea); border-radius: var(--r4); padding: 24px; box-shadow: var(--sombra2), var(--borde-luz); }
 .card h2 { margin: 0 0 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .22em; color: var(--oro); }
 label.f { display: block; margin: 16px 0 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--sub); }
@@ -206,6 +206,73 @@ label.f { display: block; margin: 16px 0 8px; font-size: 11px; font-weight: 600;
 .cartel.cartel-e.ancha { width: 217.7mm; height: 209mm; padding: 6.35mm; border-bottom: 0; flex: none; }
 .ancha .e-top { height: 20.5mm; } .ancha .e-foot { height: 26mm; }
 .ancha .e-rte .rte1 { font-size: 30px; } .ancha .e-rte .rte2 { font-size: 20px; }
+
+/* ===== Venta mayorista (solo pantalla) =====
+   El cubo tiene dos caras: «encomiendas» (las dos columnas de siempre) y «venta mayorista». Al cambiar de modo, la cara actual gira hacia la izquierda
+   y entra la otra, como un cubo (transform-origin en el eje del cubo: --w/2 hacia atrás; --w lo fija JavaScript). Con movimiento reducido no hay animación. */
+.cubo { position: relative; min-width: 0; perspective: 2400px; }
+.cara { display: grid; gap: 24px; align-items: start; backface-visibility: hidden; }
+.cara-enc { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); }
+.cara-may { grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); }
+.cubo.gira .cara { position: absolute; top: 0; left: 0; width: 100%; transform-origin: 50% 50% calc(var(--w) * -.5); animation-duration: .7s; animation-timing-function: cubic-bezier(.65,0,.35,1); animation-fill-mode: both; }
+.cubo.a-may .cara-enc { animation-name: sale-izq; } .cubo.a-may .cara-may { animation-name: entra-der; }
+.cubo.a-enc .cara-may { animation-name: sale-der; } .cubo.a-enc .cara-enc { animation-name: entra-izq; }
+@keyframes sale-izq { from { transform: rotateY(0); } to { transform: rotateY(-90deg); } }
+@keyframes entra-der { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
+@keyframes sale-der { from { transform: rotateY(0); } to { transform: rotateY(90deg); } }
+@keyframes entra-izq { from { transform: rotateY(-90deg); } to { transform: rotateY(0); } }
+.btn.modo { display: inline-flex; align-items: center; gap: 8px; color: var(--oro2); border-color: rgba(232,196,126,.45); }
+.btn.modo .flecha { font-size: 18px; line-height: 1; }
+.btn.modo[disabled] { opacity: .6; cursor: progress; }
+.btn.modo.volver .flecha { order: -1; }
+.modo-may #b-recargar, .modo-may #estado, .modo-may #b-png { display: none; }
+.modo-may .acciones { grid-template-columns: 1fr 1fr; }
+
+/* Elección de cliente: tarjetas tipo toast con botón de opción (reusa el aspecto de los toasts, sin leyenda) */
+.opc-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.opc-grid .toast { margin-top: 0; }
+.opc-grid .toast-box { padding: 14px 16px; }
+.opc-grid .toast-tx b { font-size: 17px; letter-spacing: .02em; }
+.opc-grid .toast-tx small { display: none; }
+/* Selector de fecha grande y legible */
+.card input.fecha-grande { width: 100%; height: 72px; font: inherit; font-size: 26px; font-weight: 600; color: var(--oro2); text-align: center; padding: 0 8px; border: 1px solid var(--linea); border-radius: var(--r3); background: var(--campo);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.5); outline: none; color-scheme: dark; cursor: pointer; }
+.card input.fecha-grande:focus { border-color: #cfe1ff; box-shadow: inset 0 2px 6px rgba(0,0,0,.5), 0 0 0 1px rgba(207,225,255,.55), 0 0 16px rgba(125,178,255,.55); }
+.card input.fecha-grande::-webkit-calendar-picker-indicator { width: 32px; height: 32px; padding: 8px; cursor: pointer; border-radius: var(--r2); filter: invert(.85); }
+/* Pallets: una tarjeta por pallet con un campo por modelo de caja */
+.m-lista { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.pal { padding: 16px; border: 1px solid var(--linea); border-radius: var(--r3); background: rgba(0,0,0,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
+.pal.mal { border-color: rgba(255,143,160,.55); }
+.pal-cab { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.pal-cab b { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .22em; color: var(--oro); }
+.pal-tot { font-size: 13px; color: var(--sub); }
+.pal-campos { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px 12px; align-items: end; }
+.pal-c { display: block; min-width: 0; }
+.pal-c span { display: block; margin: 8px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em; line-height: 1.2; color: var(--sub); }
+.card .pal-c input[type=text] { text-align: center; font-size: 18px; font-weight: 600; padding: 10px 8px; }
+.pal-err { margin: 8px 2px 0; font-size: 13px; font-weight: 600; color: var(--err); }
+.pal-err:empty { display: none; }
+#m-resumen-txt { margin: 16px 2px 0; font-size: 13px; color: var(--sub); white-space: pre-line; }
+#m-resumen.error #m-resumen-txt { color: var(--err); font-weight: 600; }
+@media (max-width: 520px) { .pal-campos { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+
+/* ===== Cartel de venta mayorista (formato Devoto): una hoja A4 vertical por pallet =====
+   Grilla de líneas negras finas, tipografía sans-serif sin negrita, sin remitente ni marca de agua. Cinco filas con pesos de altura;
+   cada fila tiene 5 columnas: la etiqueta ocupa 2 y el valor 3 (o tres celdas iguales en fecha y bultos). Los textos usan el mayor tamaño que entra (ajustarM). */
+.hoja.hoja-m { padding: 8mm; display: flex; }
+.cartel-m { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; border: .6mm solid #000; background: #fff; color: #000; text-align: center;
+  font-family: Arial, "Liberation Sans", Helvetica, sans-serif; line-height: 1.05; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.m-fila { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); grid-template-rows: minmax(0,1fr); }
+.m-fila + .m-fila { border-top: .6mm solid #000; }
+.m-f-nom { flex-grow: 2.6; } .m-f-caj { flex-grow: 2; } .m-f-tip { flex-grow: 2.4; } .m-f-fec { flex-grow: 2; } .m-f-bul { flex-grow: 2.6; }
+.m-cel { min-width: 0; min-height: 0; overflow: hidden; padding: 2mm 3mm; display: flex; align-items: center; justify-content: center; }
+.m-cel + .m-cel { border-left: .6mm solid #000; }
+.m-s5 { grid-column: span 5; } .m-s3 { grid-column: span 3; } .m-s2 { grid-column: span 2; }
+.m-lab { font-size: 32px; text-transform: uppercase; }
+.cartel-m .fit { display: block; width: 100%; min-width: 0; font-size: 400px; line-height: 1.05; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.cartel-m .fit.uno { white-space: nowrap; } .cartel-m .fit.pre { white-space: pre; }
+.cartel-m .f-mcajas { font-size: 320px; } .cartel-m .f-mtipo { font-size: 240px; }
+.cartel-m .f-mdd, .cartel-m .f-mmm, .cartel-m .f-maa { font-size: 200px; } .cartel-m .f-mde { font-size: 130px; }
 
 /* ===== Impresión A4 vertical (con FRÁGIL, JavaScript.html agrega @page apaisada en #pagina) ===== */
 @page { size: A4 portrait; margin: 0; }

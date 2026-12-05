@@ -293,6 +293,60 @@ Verificado el 2026-11-25 con Chromium sin interfaz (11 casos, 100 autopruebas, s
 - [x] Alta de clientes, PNG, FRÁGIL y sugerencias del buscador siguen funcionando.
 - [ ] Revisar las secciones 6 y 7 con el cartel único: ya no existe el formato clásico, y los ítems que lo mencionan quedan como referencia histórica.
 
+## 16. Venta mayorista (especificación 15.11)
+
+Verificado el 2026-12-04 con Chromium sin interfaz (`tools/pruebas/`: 190 autopruebas, 12 casos de encomiendas y 11 de venta mayorista, con capturas y PDF). No reemplaza la impresión real desde Chrome.
+
+### 16.1 Reglas y límites (autopruebas)
+
+- [x] DISCO y DEVOTO: 84 cajas de 60x44 blanco, 60x44 verde y 60x30 pasan; 85 no.
+- [x] DISCO y DEVOTO: film 500 y film 350 hasta 18; 19 no.
+- [x] DISCO, DEVOTO y TA-TA SA rechazan más de un modelo en el mismo pallet (también dos films).
+- [x] TA-TA SA: 100 cajas pasan, 101 no; film 42 pasa, 43 no (provisional).
+- [x] HENDERSON: 70 + 30 pasa; 70 + 31 no; tres modelos 40 + 30 + 30 pasa; 100 de un solo modelo pasa.
+- [x] HENDERSON rechaza cajas con film en el mismo pallet; acepta film 500 + film 350 hasta 42 y rechaza 43.
+- [x] Cliente manual: 100 pasa, 101 no, no mezcla modelos.
+- [x] Se rechazan pallet vacío, ceros, decimales, texto, negativos, notación científica y espacios internos.
+- [x] Cantidad de pallets: rechaza 0, 100, decimales, texto y vacío; acepta 1 y 99.
+- [x] Fecha: `2026-11-26` se imprime `26 | 11 | 26`; `2027-03-05` como `05 | 03 | 27`; rechaza vacía, 30 de febrero, mes 13, formato con barras, años fuera de 2000–2099; respeta años bisiestos.
+- [x] TIPO: un modelo = su nombre; dos modelos = una línea por modelo con cantidad.
+- [x] Nombre impreso en mayúsculas (`TA-TA SA`, `DISCO`, nombre manual con ñ y tildes); BLANCO y VERDE en mayúsculas.
+- [x] Envío completo: una hoja por pallet, numeración 1 a N, misma fecha y cliente, ignora pallets sobrantes; un pallet inválido, la falta de cliente, de nombre manual o de fecha impiden generar.
+
+### 16.2 Cartel y hoja
+
+- [x] Orden de las filas: nombre, CAJAS EN EL PALLET, TIPO, FECHA DE ENTREGA, BULTOS; grilla de líneas negras finas como la muestra de Devoto (revisado con capturas).
+- [x] La fila de cajas muestra el total del pallet (100 para 70 + 30).
+- [x] Fecha en tres celdas `DD | MM | AA`; bultos como `n | DE | N`.
+- [x] Mezcla: dos o tres líneas en TIPO, sin desborde.
+- [x] Nombre manual largo (42 caracteres) en dos líneas sin recortarse.
+- [x] Sin remitente, sin marca de agua, sin FACTURA EN CAJA y sin condición especial.
+- [x] Sin desbordes en ninguno de los 7 casos válidos (revisión de cada texto contra su celda en modo impresión).
+- [x] 1, 2, 3 y 5 pallets: 1, 2, 3 y 5 páginas A4 vertical (210 × 297 mm), sin hojas extra y sin línea de corte central.
+- [x] Los 4 casos inválidos (85 en Disco, mezcla en Devoto, caja con film en Henderson, sin fecha) no generan hojas.
+
+### 16.3 Interfaz
+
+- [x] Lista con DISCO, DEVOTO, TA-TA SA, HENDERSON y OTRO (manual); OTRO muestra el campo del nombre.
+- [x] Selector de fecha grande; por defecto la fecha de hoy.
+- [x] Al subir la cantidad de pallets, los nuevos copian el pallet 1; al editar otro pallet deja de copiarse.
+- [x] Cada pallet muestra su total y su error; el resumen muestra pallets, cajas y hojas; los máximos del cliente se ven bajo la cantidad de pallets.
+- [x] «Cargá al menos una caja» solo aparece después de tocar «Generar carteles».
+- [x] Cambiar un dato después de generar actualiza la vista previa.
+- [x] El cubo gira hacia la izquierda al entrar y en sentido contrario al volver; el botón se bloquea durante el giro.
+- [x] Con movimiento reducido el cambio es instantáneo.
+- [x] En este modo se ocultan «Generar PNG», FRÁGIL, «Recargar clientes» y el estado de clientes; quedan Generar, Imprimir y Nuevo.
+- [x] «Nuevo envío» limpia solo el modo actual.
+- [x] Encomiendas no cambió: los 12 casos anteriores dan las mismas hojas, carteles y tamaños, sin desbordes.
+- [ ] Revisar el aspecto del cubo y de la pantalla en las PC de la oficina (resoluciones y navegador reales).
+- [ ] Probar el selector de fecha en Chrome real (formato dd/mm/aaaa del sistema) y con el teclado.
+
+### 16.4 Pendiente
+
+- [ ] **Impresión real desde Chrome** de al menos 1 y 3 pallets: márgenes, escala 100 %, sin hojas extra, grosor de líneas y legibilidad desde lejos.
+- [ ] Confirmar con el usuario las decisiones del desarrollador de la sección 15.11 (límite de film 42, mezcla de films, cliente manual, 99 pallets, copia del pallet 1, tamaños de las filas).
+- [ ] Probar el modo completo en el Apps Script publicado (después de copiar los archivos y desplegar una versión nueva).
+
 ## 10. Criterio de aprobación
 
 La versión solo se acepta cuando todos los puntos críticos están verificados, especialmente:

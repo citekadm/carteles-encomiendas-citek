@@ -477,3 +477,46 @@ Decisión del usuario: el estilo claro no le gusta; se adopta la estética de `d
 - **Botones y campos:** botón principal azul con borde dorado; secundarios oscuros con brillo azul al pasar el mouse; «Nuevo envío» en rojo suave. Sugerencias de búsqueda en panel oscuro con la opción elegida resaltada en dorado. Ventana modal flotante con banda azul superior.
 - **Logo del encabezado:** se mantiene el rojo de marca, que se distingue sobre el fondo oscuro.
 - Decisiones del desarrollador pendientes de confirmar: los textos «Se imprime» / «No se imprime» de los toasts; el dorado como color de títulos de tarjeta y de selección.
+
+### 15.11 Venta mayorista (2026-12-04)
+
+Pedido del usuario: un subapartado aparte para generar carteles de **ventas por mayor**, que funciona casi como un formato diferente. **El modo de encomiendas no cambia** (cartel, reglas, impresión y alta de clientes intactos).
+
+**Decisiones del usuario (aprobadas):**
+
+- **Formato del cartel:** el de la muestra de Devoto. Una grilla de líneas negras finas con cinco filas: nombre del cliente, `CAJAS EN EL PALLET`, `TIPO`, `FECHA DE ENTREGA` (tres celdas: día, mes y año) y `BULTOS` (`n | DE | N`). Los carteles anteriores de TA-TA SA y Henderson (formatos viejos) ya no se usan: todos los clientes usan este formato.
+- **Clientes:** lista con **DISCO, DEVOTO, TA-TA SA y HENDERSON** (se imprime «TA-TA SA», con guiones) y la posibilidad de **ingreso manual** del nombre.
+- **Modelos de caja** (se carga la cantidad de cada uno por separado): `60x44 BLANCO`, `60x44 VERDE`, `60x30`, `Film 500` y `Film 350`. Las palabras BLANCO y VERDE van siempre en **mayúsculas** para leerse de lejos.
+- **Máximos por pallet:**
+
+| Modelo | DISCO / DEVOTO | TA-TA SA / HENDERSON |
+|---|---|---|
+| 60x44 (blanco o verde) y 60x30 | 84 cajas | 100 cajas |
+| Film 500 y Film 350 | 18 cajas | límite desconocido; de fábrica vienen 42 |
+
+- **Mezcla:** en DISCO, DEVOTO y TA-TA SA **cada hoja lleva un solo modelo**. En HENDERSON se pueden mezclar modelos en un mismo pallet sin superar el máximo (ejemplo: 70 de 60x44 y 30 de 60x30).
+- **Bultos = pallets.** Cada bulto es **una hoja A4 vertical completa** (no dos por hoja y sin línea de corte central, porque los pallets son mucho más voluminosos que las cajas de encomienda).
+- **Fecha de entrega:** selector grande y legible; se imprime como `DD | MM | AA`.
+- **Navegación:** un botón del encabezado cambia de modo. La pantalla actual gira hacia la izquierda como un cubo y entra la otra; de lo anterior solo quedan la **vista previa** y los botones **Generar carteles, Imprimir y Nuevo envío**, y aparecen los campos y desplegables nuevos.
+
+**Cómo funciona (implementación):**
+
+- **No lee ni escribe en `Hoja2` ni en ninguna otra hoja.** No usa `Code.gs`. La lista de clientes y todos los límites están definidos en un único objeto (`CFG_MAY` en `gas/JavaScript.html`).
+- **Pantalla del modo:** cliente (una opción por tarjeta; «OTRO (manual)» pide el nombre), fecha, cantidad de pallets (1 a 99, con − / +) y una tarjeta por pallet con un campo por modelo. Resumen con pallets, cajas y hojas A4. Debajo de la cantidad de pallets se muestran los máximos del cliente elegido.
+- **Reglas por pallet** (cada una bloquea la generación y se explica en la tarjeta del pallet): al menos una caja; solo números enteros; no superar el máximo del grupo (cajas o film); un solo modelo si el cliente no mezcla; nunca cajas con film en el mismo pallet. También se exige cliente (y nombre si es manual) y fecha válida.
+- **Cartel:** la fila `CAJAS EN EL PALLET` muestra el total del pallet; la fila `TIPO` muestra `60X44 BLANCO`, `60X44 VERDE`, `60X30`, `FILM 500` o `FILM 350`; si el pallet mezcla modelos, una línea por modelo con su cantidad (`60X44 BLANCO: 70` y `60X30: 30`). La fila `BULTOS` muestra el número de pallet y el total (`1 DE 3`). Sin remitente, sin marca de agua, sin «FACTURA EN CAJA» ni condición especial (la muestra no los tiene). Tipografía sans-serif sin negrita, como la muestra.
+- **Ajuste de texto:** la misma regla de 15.7 (mayor tamaño que entra en su celda, con 3 % de margen; nunca se corta ni se abrevia). Los cuatro clientes fijos van siempre en una línea; el nombre manual puede usar dos líneas si tiene varias palabras.
+- **Vista previa e impresión:** mismo HTML y CSS, A4 vertical, una hoja por pallet. En este modo no se ofrecen «Generar PNG», FRÁGIL ni «Recargar clientes». Cada modo genera lo suyo: al cambiar de modo se limpia la vista previa; «Nuevo envío» limpia solo el modo actual. Con «movimiento reducido» activado en el sistema, el cambio es instantáneo, sin giro.
+
+**Decisiones del desarrollador pendientes de confirmar:**
+
+1. **Límite de film de TA-TA SA y HENDERSON: 42** (valor provisional; la pantalla lo marca como «provisional»). Se cambia en `CFG_MAY`.
+2. **Film 500 y Film 350 se pueden mezclar entre sí en HENDERSON** (hasta 42 en total). Cajas con film nunca se mezclan.
+3. **Cliente manual:** se trata como «resto de clientes»: un solo modelo por hoja, 100 cajas y 42 de film (todo provisional). No se indicó una regla para este caso.
+4. **Contenido de cada pallet:** cada pallet tiene sus propias cantidades (el último suele ir incompleto). El pallet 1 se copia a los demás mientras no se editen a mano; al tocar un campo de otro pallet, ese pallet deja de copiarse. Hay que vaciar los campos heredados que no correspondan.
+5. **Máximo de 99 pallets** por envío (para no armar listas de cientos de tarjetas).
+6. **Fecha:** por defecto la de hoy; selector nativo del navegador (Chrome). El año va en dos dígitos (2000 a 2099).
+7. **TIPO impreso:** `60X44 BLANCO`, etc. Se descartó el «V B2» de la muestra, que se supone nomenclatura anterior.
+8. **La etiqueta de la fila de bultos es `BULTOS`** (como en la muestra de Devoto) y el texto es `n DE N`.
+9. Tamaños relativos de las filas (nombre 2,6 / cajas 2 / tipo 2,4 / fecha 2 / bultos 2,6) y proporciones de la grilla: a ajustar tras la primera impresión real.
+10. Duración del giro del cubo (0,7 s) y ubicación del botón de modo en el encabezado.
