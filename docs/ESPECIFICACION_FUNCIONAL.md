@@ -494,7 +494,7 @@ Pedido del usuario: un subapartado aparte para generar carteles de **ventas por 
 | 60x44 (blanco o verde) y 60x30 | 84 cajas | 100 cajas |
 | Film 500 y Film 350 | 18 cajas | límite desconocido; de fábrica vienen 42 |
 
-- **Mezcla:** en DISCO, DEVOTO y TA-TA SA **cada hoja lleva un solo modelo**. En HENDERSON se pueden mezclar modelos en un mismo pallet sin superar el máximo (ejemplo: 70 de 60x44 y 30 de 60x30).
+- **Mezcla:** en DISCO, DEVOTO y TA-TA SA **cada hoja lleva un solo modelo**. En HENDERSON se pueden mezclar modelos en un mismo pallet sin superar el máximo (ejemplo: 70 de 60x44 y 30 de 60x30). **Además, en HENDERSON, si son pocas cajas de etiquetas y de film, pueden ir en el mismo pallet, pero sin superar 24 cajas de etiquetas y 18 de film** (aclarado por el usuario el 2026-12-04). Para el resto de los clientes no se puede mezclar cajas con film.
 - **Idea principal (aclarada por el usuario, 2026-12-04): se cargan las cantidades de cajas y el sistema arma los pallets y reparte las cantidades solo.** No se carga la cantidad de pallets ni el contenido de cada uno.
 - **Bultos = pallets.** Cada bulto es **una hoja A4 vertical completa** (no dos por hoja y sin línea de corte central, porque los pallets son mucho más voluminosos que las cajas de encomienda).
 - **Fecha de entrega:** selector grande y legible; se imprime como `DD | MM | AA`.
@@ -507,7 +507,7 @@ Pedido del usuario: un subapartado aparte para generar carteles de **ventas por 
 - **Armado automático de pallets** (función `Mayorista.armar`, con autopruebas):
   - **DISCO, DEVOTO, TA-TA SA y manual (un modelo por hoja):** cada modelo va en sus propios pallets, llenos hasta el máximo; el último lleva el resto. Ejemplo DISCO, 200 blancas: 84 + 84 + 32. Dos modelos nunca comparten pallet (40 blancas y 44 verdes: dos pallets).
   - **HENDERSON (mezcla):** los modelos del mismo grupo se completan juntos hasta el máximo, y un modelo puede continuar en el pallet siguiente. Ejemplos: 70 de 60x44 y 30 de 60x30: un pallet con 70 + 30; 140 de 60x44 y 60 de 60x30: pallet 1 con 100 de 60x44 y pallet 2 con 40 de 60x44 y 60 de 60x30.
-  - **Cajas y film nunca comparten pallet:** primero se arman los pallets de cajas (60x44 blanco, 60x44 verde, 60x30) y después los de film (Film 500, Film 350), en ese orden.
+  - **Cajas y film no comparten pallet** (primero se arman los pallets de cajas —60x44 blanco, 60x44 verde, 60x30— y después los de film —Film 500, Film 350—, en ese orden), **salvo en HENDERSON**: el último pallet de cajas y el último de film se juntan en uno solo si el de cajas tiene hasta 24 cajas y el de film hasta 18. Con más, quedan en pallets separados. Ejemplos HENDERSON: 24 de cajas y 18 de film = un pallet con ambos; 25 de cajas y 10 de film = dos pallets; 124 de cajas y 10 de film = 100 de cajas y otro pallet con 24 de cajas + 10 de film; 130 de cajas y 10 de film = 100, 30 y 10 en tres pallets. DISCO, DEVOTO, TA-TA SA y manual: siempre separados.
   - Se conservan todas las cajas cargadas y ningún pallet supera su máximo. Si hacen falta más de 99 pallets, no se genera y se pide dividir el envío.
 - **Qué bloquea la generación:** cliente sin elegir (o manual sin nombre), fecha inválida, sin ninguna caja, valores que no sean números enteros y más de 99 pallets. Los máximos ya no son un error: el sistema reparte.
 - **Cartel:** la fila `CAJAS EN EL PALLET` muestra el total del pallet; la fila `TIPO` muestra `60X44 BLANCO`, `60X44 VERDE`, `60X30`, `FILM 500` o `FILM 350`; si el pallet mezcla modelos, una línea por modelo con su cantidad (`60X44 BLANCO: 70` y `60X30: 30`). La fila `BULTOS` muestra el número de pallet y el total (`1 DE 3`). Sin remitente, sin marca de agua, sin «FACTURA EN CAJA» ni condición especial (la muestra no los tiene). Tipografía sans-serif sin negrita, como la muestra.
@@ -517,7 +517,8 @@ Pedido del usuario: un subapartado aparte para generar carteles de **ventas por 
 **Decisiones del desarrollador pendientes de confirmar:**
 
 1. **Límite de film de TA-TA SA y HENDERSON: 42** (valor provisional; la pantalla lo marca como «provisional»). Se cambia en `CFG_MAY`.
-2. **Film 500 y Film 350 se pueden mezclar entre sí en HENDERSON** (hasta 42 en total). Cajas con film nunca se mezclan.
+2. **Film 500 y Film 350 se pueden mezclar entre sí en HENDERSON** (hasta 42 en total). Cajas con film solo se mezclan en HENDERSON y dentro de 24 / 18 (aprobado).
+   Pendiente de confirmar: el pallet mixto se arma solo con los restos (último pallet de cajas y último de film); no se redistribuyen pallets llenos para lograr más pallets mixtos.
 3. **Cliente manual:** se trata como «resto de clientes»: un solo modelo por hoja, 100 cajas y 42 de film (todo provisional). No se indicó una regla para este caso.
 4. **Reparto de los pallets:** se llena cada pallet hasta el máximo y el último lleva el resto (en lugar de repartir parejo, por ejemplo 67 + 67 + 66). En HENDERSON los modelos se completan en el orden de la lista; un modelo puede quedar partido entre dos pallets.
 5. **Máximo de 99 pallets** por envío, y no hay edición manual del reparto (si hace falta, se cargan menos cajas por envío).

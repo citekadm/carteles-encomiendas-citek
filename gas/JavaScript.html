@@ -397,7 +397,7 @@
     // Henderson: mezcla modelos sin pasar de 100 (ejemplo del usuario: 70 de 60x44 + 30 de 60x30); nunca cajas con film
     eq('henderson 70+30 ok', pv('henderson', { b: 70, c: 30 }).ok, true); eq('henderson 70+31 no', pv('henderson', { b: 70, c: 31 }).ok, false);
     eq('henderson 3 modelos 40+30+30 ok', pv('henderson', { b: 40, v: 30, c: 30 }).ok, true);
-    eq('henderson cajas con film no', pv('henderson', { b: 50, f5: 10 }).ok, false);
+    eq('henderson cajas con film por encima de 24 / 18 no', pv('henderson', { b: 50, f5: 10 }).ok, false);
     eq('henderson films 20+22 ok', pv('henderson', { f5: 20, f3: 22 }).ok, true); eq('henderson films 20+23 no', pv('henderson', { f5: 20, f3: 23 }).ok, false);
     eq('henderson 100 de un modelo ok', pv('henderson', { v: 100 }).ok, true);
     // manual: se trata como «resto» (100 / 42, un modelo por hoja) hasta que el usuario indique otra cosa
@@ -421,11 +421,26 @@
     eq('henderson 140 + 60: 100 y 40+60', forma(arm('henderson', { b: 140, c: 60 })), '100b | 40b+60c');
     eq('henderson 3 modelos 40+30+30', forma(arm('henderson', { b: 40, v: 30, c: 30 })), '40b+30v+30c');
     eq('henderson 150 blanco + 60 de 60x30', forma(arm('henderson', { b: 150, c: 60 })), '100b | 50b+50c | 10c');
-    eq('henderson cajas y film nunca juntos', forma(arm('henderson', { b: 50, f5: 10 })), '50b | 10f5');
+    // HENDERSON: cajas y film pueden ir juntos solo con hasta 24 de cajas y 18 de film; con más, pallets separados
+    eq('henderson 50 cajas y 10 film: separados', forma(arm('henderson', { b: 50, f5: 10 })), '50b | 10f5');
+    eq('henderson 24 cajas + 18 film: juntos', forma(arm('henderson', { b: 24, f5: 18 })), '24b+18f5');
+    eq('henderson 25 cajas + 10 film: separados', forma(arm('henderson', { b: 25, f5: 10 })), '25b | 10f5');
+    eq('henderson 20 cajas + 19 film: separados', forma(arm('henderson', { b: 20, f5: 19 })), '20b | 19f5');
+    eq('henderson 124 cajas + 10 film: el resto de 24 va con el film', forma(arm('henderson', { b: 124, f5: 10 })), '100b | 24b+10f5');
+    eq('henderson 130 cajas + 10 film: resto de 30, no se junta', forma(arm('henderson', { b: 130, f5: 10 })), '100b | 30b | 10f5');
+    eq('henderson 10 cajas + 60 film: junta con los 18 que sobran', forma(arm('henderson', { b: 10, f5: 60 })), '10b+18f5 | 42f5');
+    eq('henderson 10 cajas + 84 film: no hay resto chico de film', forma(arm('henderson', { b: 10, f5: 84 })), '10b | 42f5 | 42f5');
+    eq('henderson cinco modelos en un pallet', forma(arm('henderson', { b: 5, v: 5, c: 5, f5: 9, f3: 9 })), '5b+5v+5c+9f5+9f3');
+    eq('henderson 24 cajas de 3 modelos + 18 film', forma(arm('henderson', { b: 10, c: 14, f3: 18 })), '10b+14c+18f3');
+    // el resto de los clientes nunca mezcla cajas con film
+    ['disco', 'devoto', 'tata', 'otro'].forEach(function (c) { eq(c + ': 10 cajas y 5 film van separados', forma(arm(c, { b: 10, f5: 5 })), '10b | 5f5'); });
+    eq('pallet mixto válido en henderson', pv('henderson', { b: 24, f5: 18 }).ok, true); eq('mixto con 25 cajas no', pv('henderson', { b: 25, f5: 18 }).ok, false);
+    eq('mixto con 19 film no', pv('henderson', { b: 24, f5: 19 }).ok, false); eq('mixto de 3 modelos de cajas', pv('henderson', { b: 10, c: 14, f3: 18 }).ok, true);
+    eq('disco no admite pallet mixto', pv('disco', { b: 1, f5: 1 }).ok, false); eq('tata no admite pallet mixto', pv('tata', { b: 1, f5: 1 }).ok, false);
     eq('henderson films 20+22 juntos', forma(arm('henderson', { f5: 20, f3: 22 })), '20f5+22f3'); eq('henderson films 20+23: 42 y 1', forma(arm('henderson', { f5: 20, f3: 23 })), '20f5+22f3 | 1f3');
     eq('manual 120: 100 + 20', forma(arm('otro', { c: 120 })), '100c | 20c'); eq('manual no mezcla', forma(arm('otro', { b: 5, c: 5 })), '5b | 5c');
     // las cajas se conservan siempre y ningún pallet supera su máximo ni mezcla grupos
-    [['disco', { b: 333, v: 41, f5: 55 }], ['henderson', { b: 333, v: 41, c: 7, f5: 55, f3: 9 }], ['tata', { c: 999, f3: 100 }], ['otro', { b: 1, v: 2, c: 3, f5: 4, f3: 5 }]].forEach(function (q) {
+    [['disco', { b: 333, v: 41, f5: 55 }], ['henderson', { b: 333, v: 41, c: 7, f5: 55, f3: 9 }], ['henderson', { b: 124, f5: 10 }], ['henderson', { c: 3, f3: 5 }], ['henderson', { v: 224, f5: 60 }], ['tata', { c: 999, f3: 100 }], ['otro', { b: 1, v: 2, c: 3, f5: 4, f3: 5 }]].forEach(function (q) {
       var a = arm(q[0], q[1]), sum = 0, ent = 0, cli = Mayorista.cliente(q[0]), bien = true;
       Object.keys(q[1]).forEach(function (k) { ent += q[1][k]; });
       a.porPallet.forEach(function (r) {
@@ -703,12 +718,13 @@
       { id: 'f3', nombre: 'Film 350',     tipo: 'FILM 350',     grupo: 'film' }
     ],
     // mezcla: false = un solo modelo por hoja; true = se pueden combinar modelos del mismo grupo (nunca cajas con film).
+    // mixto (solo HENDERSON): un pallet puede llevar cajas Y film a la vez, pero solo si no pasa de esos topes (24 de cajas y 18 de film). Sin mixto, cajas y film nunca comparten pallet.
     // tope: máximo de cajas por pallet y por grupo. provisional: el valor no está confirmado (de fábrica el film viene de a 42).
     clientes: [
       { id: 'disco',     nombre: 'DISCO',     mezcla: false, tope: { caja: 84,  film: 18 } },
       { id: 'devoto',    nombre: 'DEVOTO',    mezcla: false, tope: { caja: 84,  film: 18 } },
       { id: 'tata',      nombre: 'TA-TA SA',  mezcla: false, tope: { caja: 100, film: 42 }, provisional: { film: true } },
-      { id: 'henderson', nombre: 'HENDERSON', mezcla: true,  tope: { caja: 100, film: 42 }, provisional: { film: true } },
+      { id: 'henderson', nombre: 'HENDERSON', mezcla: true,  tope: { caja: 100, film: 42 }, mixto: { caja: 24, film: 18 }, provisional: { film: true } },
       { id: 'otro',      nombre: '',          mezcla: false, tope: { caja: 100, film: 42 }, provisional: { caja: true, film: true } } // ingreso manual
     ]
   };
@@ -753,8 +769,10 @@
       else if (cli) {
         var g = { caja: 0, film: 0 };
         lineas.forEach(function (l) { g[l.grupo] += l.n; });
-        if (g.caja && g.film) errores.push('No se mezclan cajas con film en un mismo pallet.');
-        else ['caja', 'film'].forEach(function (k) {
+        if (g.caja && g.film && !cli.mixto) errores.push('No se mezclan cajas con film en un mismo pallet.');
+        else if (g.caja && g.film) {
+          if (g.caja > cli.mixto.caja || g.film > cli.mixto.film) errores.push('Un pallet que mezcla cajas con film admite hasta ' + cli.mixto.caja + ' cajas y ' + cli.mixto.film + ' de film (hay ' + g.caja + ' y ' + g.film + ').');
+        } else ['caja', 'film'].forEach(function (k) {
           if (g[k] > cli.tope[k]) errores.push('Máximo ' + cli.tope[k] + (k === 'film' ? ' cajas de film' : ' cajas') + ' por pallet (hay ' + g[k] + ').');
         });
       }
@@ -768,7 +786,8 @@
     // Arma los pallets a partir de las cajas TOTALES de cada modelo (cajas = {idModelo: texto}).
     // - Cliente que no mezcla (DISCO, DEVOTO, TA-TA SA, manual): cada modelo va en sus propios pallets, llenos hasta el máximo; el último lleva el resto.
     // - Cliente que mezcla (HENDERSON): los modelos del mismo grupo se van completando juntos hasta el máximo (un modelo puede continuar en el pallet siguiente).
-    // - Cajas y film nunca comparten pallet: primero se arman los de cajas y después los de film. Orden de los modelos: el de CFG_MAY.
+    // - Cajas y film no comparten pallet (primero se arman los de cajas y después los de film), salvo HENDERSON: ahí los restos chicos van juntos (cli.mixto).
+    //   Orden de los modelos: el de CFG_MAY.
     // Devuelve {ok, errores, porPallet:[{lineas:[{id,tipo,grupo,n}], total}], cajas:total}.
     armar: function (cliId, cajas) {
       var cli = Mayorista.cliente(cliId), errores = [], tot = {}, hay = false, malos = false, suma = 0;
@@ -780,13 +799,13 @@
       if (malos) return { ok: false, errores: errores, porPallet: [], cajas: 0 };
       if (!hay) return { ok: false, errores: [MSG_VACIO], porPallet: [], cajas: 0 };
       if (!cli) return { ok: false, errores: [], porPallet: [], cajas: suma }; // el aviso «Elegí el cliente» lo agrega validar()
-      var pallets = [], grupos = ['caja', 'film'];
+      var pallets = [], porGrupo = { caja: [], film: [] }, grupos = ['caja', 'film'];
       grupos.forEach(function (g) {
         var modelos = CFG_MAY.modelos.filter(function (m) { return m.grupo === g && tot[m.id] > 0; }), tope = cli.tope[g], actual = null, libre = 0;
         modelos.forEach(function (m) {
           var resto = tot[m.id];
           while (resto > 0) {
-            if (!actual || libre === 0 || !cli.mezcla) { actual = []; pallets.push(actual); libre = tope; } // sin mezcla cada modelo abre su propio pallet
+            if (!actual || libre === 0 || !cli.mezcla) { actual = []; porGrupo[g].push(actual); libre = tope; } // sin mezcla cada modelo abre su propio pallet
             var n = Math.min(resto, libre);
             actual.push({ id: m.id, tipo: m.tipo, grupo: m.grupo, n: n });
             resto -= n; libre -= n;
@@ -795,6 +814,14 @@
           if (!cli.mezcla) { actual = null; }
         });
       });
+      // Pallet mixto (solo HENDERSON): si el último pallet de cajas y el último de film son chicos (hasta 24 de cajas y 18 de film), van juntos.
+      var suma_ = function (ls) { var t = 0; ls.forEach(function (l) { t += l.n; }); return t; };
+      var uC = porGrupo.caja[porGrupo.caja.length - 1], uF = porGrupo.film[porGrupo.film.length - 1];
+      if (cli.mixto && uC && uF && suma_(uC) <= cli.mixto.caja && suma_(uF) <= cli.mixto.film) {
+        uF.forEach(function (l) { uC.push(l); });
+        porGrupo.film.pop();
+      }
+      pallets = porGrupo.caja.concat(porGrupo.film);
       var por = pallets.map(function (ls) { var t = 0; ls.forEach(function (l) { t += l.n; }); return { lineas: ls, total: t }; });
       if (por.length > CFG_MAY.maxPallets) {
         return { ok: false, errores: ['Con esas cantidades hacen falta ' + por.length + ' pallets y el máximo por envío es ' + CFG_MAY.maxPallets + '. Dividí el envío.'], porPallet: [], cajas: suma };
@@ -891,7 +918,7 @@
     if (!c) { t.textContent = 'Cargá las cajas de cada modelo: los pallets se arman solos. Elegí un cliente para ver sus máximos por pallet.'; return; }
     var prov = function (k) { return c.provisional && c.provisional[k] ? ' (provisional)' : ''; };
     t.textContent = 'Máximo por pallet: ' + c.tope.caja + ' cajas' + prov('caja') + ' · ' + c.tope.film + ' de film' + prov('film') + '. ' +
-      (c.mezcla ? 'Los modelos de cajas (o de film) se completan juntos en cada pallet; nunca cajas con film.' : 'Un solo modelo por hoja.');
+      (c.mezcla ? 'Los modelos de cajas (o de film) se completan juntos en cada pallet.' + (c.mixto ? ' Cajas y film van juntos solo si son hasta ' + c.mixto.caja + ' de cajas y ' + c.mixto.film + ' de film.' : ' Nunca cajas con film.') : 'Un solo modelo por hoja.');
   }
   function construirClientesM() {
     var box = $('m-clientes'); box.textContent = '';
