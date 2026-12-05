@@ -1,13 +1,16 @@
 [
- { "id": "m1_devoto_1_pallet", "cli": "devoto", "fecha": "2026-11-26", "npal": 1, "pallets": [{ "b": "84" }], "paginas": 1, "hojas": 1 },
- { "id": "m2_disco_film_3_pallets", "cli": "disco", "fecha": "2026-12-03", "npal": 3, "pallets": [{ "f5": "18" }, null, { "f5": "10" }], "paginas": 3, "hojas": 3 },
- { "id": "m3_henderson_mezcla", "cli": "henderson", "fecha": "2027-01-05", "npal": 2, "pallets": [{ "b": "70", "c": "30" }], "paginas": 2, "hojas": 2 },
- { "id": "m4_henderson_tres_modelos", "cli": "henderson", "fecha": "2026-11-26", "npal": 1, "pallets": [{ "b": "40", "v": "30", "c": "30" }], "paginas": 1, "hojas": 1 },
- { "id": "m5_tata_5_pallets", "cli": "tata", "fecha": "2026-11-26", "npal": 5, "pallets": [{ "v": "100" }, null, null, null, { "v": "37" }], "paginas": 5, "hojas": 5 },
- { "id": "m6_manual_nombre_largo", "cli": "otro", "nombre": "Supermercados del Litoral Sociedad Anónima", "fecha": "2026-11-26", "npal": 2, "pallets": [{ "c": "60" }], "paginas": 2, "hojas": 2 },
- { "id": "m7_henderson_film_mezcla", "cli": "henderson", "fecha": "2026-11-26", "npal": 1, "pallets": [{ "f5": "20", "f3": "22" }], "paginas": 1, "hojas": 1 },
- { "id": "m8_mal_disco_85", "cli": "disco", "fecha": "2026-11-26", "npal": 1, "pallets": [{ "b": "85" }], "paginas": 0, "hojas": 0 },
- { "id": "m9_mal_devoto_mezcla", "cli": "devoto", "fecha": "2026-11-26", "npal": 1, "pallets": [{ "b": "40", "v": "44" }], "paginas": 0, "hojas": 0 },
- { "id": "m10_mal_henderson_caja_con_film", "cli": "henderson", "fecha": "2026-11-26", "npal": 1, "pallets": [{ "b": "50", "f5": "10" }], "paginas": 0, "hojas": 0 },
- { "id": "m11_mal_sin_fecha", "cli": "disco", "fecha": "", "npal": 1, "pallets": [{ "b": "20" }], "paginas": 0, "hojas": 0 }
+ { "id": "m1_devoto_84", "cli": "devoto", "fecha": "2026-11-26", "cajas": { "b": "84" }, "pallets": 1, "paginas": 1 },
+ { "id": "m2_disco_film_46", "cli": "disco", "fecha": "2026-12-03", "cajas": { "f5": "46" }, "pallets": 3, "paginas": 3 },
+ { "id": "m3_henderson_140_60", "cli": "henderson", "fecha": "2027-01-05", "cajas": { "b": "140", "c": "60" }, "pallets": 2, "paginas": 2 },
+ { "id": "m4_henderson_tres_modelos", "cli": "henderson", "fecha": "2026-11-26", "cajas": { "b": "40", "v": "30", "c": "30" }, "pallets": 1, "paginas": 1 },
+ { "id": "m5_tata_437", "cli": "tata", "fecha": "2026-11-26", "cajas": { "v": "437" }, "pallets": 5, "paginas": 5 },
+ { "id": "m6_manual_nombre_largo", "cli": "otro", "nombre": "Supermercados del Litoral Sociedad Anónima", "fecha": "2026-11-26", "cajas": { "c": "120" }, "pallets": 2, "paginas": 2 },
+ { "id": "m7_henderson_film_mezcla", "cli": "henderson", "fecha": "2026-11-26", "cajas": { "f5": "20", "f3": "22" }, "pallets": 1, "paginas": 1 },
+ { "id": "m8_disco_85_se_divide", "cli": "disco", "fecha": "2026-11-26", "cajas": { "b": "85" }, "pallets": 2, "paginas": 2 },
+ { "id": "m9_devoto_dos_modelos", "cli": "devoto", "fecha": "2026-11-26", "cajas": { "b": "40", "v": "44" }, "pallets": 2, "paginas": 2 },
+ { "id": "m10_henderson_cajas_y_film", "cli": "henderson", "fecha": "2026-11-26", "cajas": { "b": "50", "f5": "10" }, "pallets": 2, "paginas": 2 },
+ { "id": "m11_disco_cinco_modelos", "cli": "disco", "fecha": "2026-11-26", "cajas": { "b": "200", "v": "90", "c": "30", "f5": "20", "f3": "5" }, "pallets": 9, "paginas": 9 },
+ { "id": "m12_mal_sin_fecha", "cli": "disco", "fecha": "", "cajas": { "b": "20" }, "pallets": 0, "paginas": 0 },
+ { "id": "m13_mal_mas_de_99_pallets", "cli": "disco", "fecha": "2026-11-26", "cajas": { "b": "9000" }, "pallets": 0, "paginas": 0 },
+ { "id": "m14_mal_sin_cajas", "cli": "disco", "fecha": "2026-11-26", "cajas": {}, "pallets": 0, "paginas": 0 }
 ]

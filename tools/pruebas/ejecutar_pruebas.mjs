@@ -60,12 +60,7 @@ for (const c of mayoristas) {
   await p.click('#m-cli-' + c.cli, { force: true });
   if (c.nombre) await p.fill('#m-nombre', c.nombre);
   await p.fill('#m-fecha', c.fecha || '');
-  await p.fill('#m-pallets', String(c.npal));
-  for (let i = 0; i < c.pallets.length; i++) {
-    const vals = c.pallets[i];
-    if (!vals) continue; // null = queda copiado del pallet 1
-    for (const [m, v] of Object.entries(vals)) await p.fill('#m-lista .pal[data-i="' + i + '"] input[data-m="' + m + '"]', v);
-  }
+  for (const [m, v] of Object.entries(c.cajas)) await p.fill('#m-q-' + m, v);
   const t0 = Date.now();
   await p.click('#b-generar');
   await p.waitForTimeout(400);
@@ -88,7 +83,7 @@ for (const c of mayoristas) {
     out.textos = [...document.querySelectorAll('#impresion .hoja-m:first-child .fit')].map(e => e.textContent.replace(/\n/g, ' / ')).join(' | ');
     return out;
   });
-  if (r.hojas !== c.hojas) r.mal.push('HOJAS: esperaba ' + c.hojas + ' y hay ' + r.hojas);
+  if (r.hojas !== c.pallets) r.mal.push('HOJAS: esperaba ' + c.pallets + ' y hay ' + r.hojas);
   console.log(c.id, '|', ms + ' ms | hojas', r.hojas, '| desbordes:', r.mal.length ? r.mal.slice(0, 5).join(', ') : 'ninguno', r.aviso ? '| AVISO: ' + r.aviso : '');
   console.log('   hoja 1:', r.textos || '(sin hojas)', '|', r.resumen);
   if (r.hojas) console.log('   tamaños de la hoja 1:', JSON.stringify(r.tam));

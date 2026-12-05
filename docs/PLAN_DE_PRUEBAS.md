@@ -295,43 +295,42 @@ Verificado el 2026-11-25 con Chromium sin interfaz (11 casos, 100 autopruebas, s
 
 ## 16. Venta mayorista (especificación 15.11)
 
-Verificado el 2026-12-04 con Chromium sin interfaz (`tools/pruebas/`: 190 autopruebas, 12 casos de encomiendas y 11 de venta mayorista, con capturas y PDF). No reemplaza la impresión real desde Chrome.
+Verificado el 2026-12-04 con Chromium sin interfaz (`tools/pruebas/`: 218 autopruebas, 12 casos de encomiendas y 14 de venta mayorista, con capturas y PDF). No reemplaza la impresión real desde Chrome.
 
-### 16.1 Reglas y límites (autopruebas)
+### 16.1 Armado automático y reglas (autopruebas)
 
-- [x] DISCO y DEVOTO: 84 cajas de 60x44 blanco, 60x44 verde y 60x30 pasan; 85 no.
-- [x] DISCO y DEVOTO: film 500 y film 350 hasta 18; 19 no.
-- [x] DISCO, DEVOTO y TA-TA SA rechazan más de un modelo en el mismo pallet (también dos films).
-- [x] TA-TA SA: 100 cajas pasan, 101 no; film 42 pasa, 43 no (provisional).
-- [x] HENDERSON: 70 + 30 pasa; 70 + 31 no; tres modelos 40 + 30 + 30 pasa; 100 de un solo modelo pasa.
-- [x] HENDERSON rechaza cajas con film en el mismo pallet; acepta film 500 + film 350 hasta 42 y rechaza 43.
-- [x] Cliente manual: 100 pasa, 101 no, no mezcla modelos.
-- [x] Se rechazan pallet vacío, ceros, decimales, texto, negativos, notación científica y espacios internos.
-- [x] Cantidad de pallets: rechaza 0, 100, decimales, texto y vacío; acepta 1 y 99.
+- [x] DISCO y DEVOTO: 84 en un pallet; 85 = 84 + 1; 200 = 84 + 84 + 32; film 46 = 18 + 18 + 10.
+- [x] DISCO y DEVOTO no mezclan modelos: 40 blancas y 44 verdes = dos pallets; blancas y verdes de 100 cada una = 84 + 16 y 84 + 16; film 500 y film 350 en pallets separados.
+- [x] TA-TA SA: 437 verdes = 5 pallets, el último con 37; film 43 = 42 + 1 (provisional).
+- [x] HENDERSON: 70 + 30 en un solo pallet; 140 y 60 = 100 y 40 + 60; 150 y 60 = 100, 50 + 50 y 10; tres modelos 40 + 30 + 30 en uno.
+- [x] HENDERSON nunca junta cajas con film (50 de cajas y 10 de film = dos pallets); junta Film 500 y Film 350 hasta 42 (20 + 22; con 20 + 23 sobra 1 en otro pallet).
+- [x] Cliente manual: 120 = 100 + 20; no mezcla modelos.
+- [x] Para varias combinaciones y clientes: la suma de las cajas de los pallets es igual a la cargada y cada pallet cumple las reglas de máximo y de mezcla.
+- [x] Se rechazan decimales, texto, negativos, notación científica y espacios internos; sin cajas o con ceros no genera; sin cliente no arma.
+- [x] 99 pallets exactos sí; 100 o más no.
 - [x] Fecha: `2026-11-26` se imprime `26 | 11 | 26`; `2027-03-05` como `05 | 03 | 27`; rechaza vacía, 30 de febrero, mes 13, formato con barras, años fuera de 2000–2099; respeta años bisiestos.
-- [x] TIPO: un modelo = su nombre; dos modelos = una línea por modelo con cantidad.
-- [x] Nombre impreso en mayúsculas (`TA-TA SA`, `DISCO`, nombre manual con ñ y tildes); BLANCO y VERDE en mayúsculas.
-- [x] Envío completo: una hoja por pallet, numeración 1 a N, misma fecha y cliente, ignora pallets sobrantes; un pallet inválido, la falta de cliente, de nombre manual o de fecha impiden generar.
+- [x] TIPO: un modelo = su nombre; dos modelos = una línea por modelo con cantidad. Nombre impreso en mayúsculas (`TA-TA SA`, `DISCO`, manual con ñ y tildes); BLANCO y VERDE en mayúsculas.
+- [x] Envío completo: una hoja por pallet, numeración 1 a N, misma fecha y cliente; sin cliente, manual sin nombre o sin fecha no generan.
 
 ### 16.2 Cartel y hoja
 
 - [x] Orden de las filas: nombre, CAJAS EN EL PALLET, TIPO, FECHA DE ENTREGA, BULTOS; grilla de líneas negras finas como la muestra de Devoto (revisado con capturas).
-- [x] La fila de cajas muestra el total del pallet (100 para 70 + 30).
+- [x] La fila de cajas muestra el total del pallet (por ejemplo 100, o 40 + 60 en el pallet 2 de 140 y 60).
 - [x] Fecha en tres celdas `DD | MM | AA`; bultos como `n | DE | N`.
-- [x] Mezcla: dos o tres líneas en TIPO, sin desborde.
+- [x] Mezcla (HENDERSON): dos o tres líneas en TIPO, sin desborde.
 - [x] Nombre manual largo (42 caracteres) en dos líneas sin recortarse.
 - [x] Sin remitente, sin marca de agua, sin FACTURA EN CAJA y sin condición especial.
-- [x] Sin desbordes en ninguno de los 7 casos válidos (revisión de cada texto contra su celda en modo impresión).
-- [x] 1, 2, 3 y 5 pallets: 1, 2, 3 y 5 páginas A4 vertical (210 × 297 mm), sin hojas extra y sin línea de corte central.
-- [x] Los 4 casos inválidos (85 en Disco, mezcla en Devoto, caja con film en Henderson, sin fecha) no generan hojas.
+- [x] Sin desbordes en ninguno de los 11 casos válidos (revisión de cada texto contra su celda en modo impresión).
+- [x] 1, 2, 3, 5 y 9 pallets: 1, 2, 3, 5 y 9 páginas A4 vertical (210 × 297 mm), sin hojas extra y sin línea de corte central (caso de 5 modelos de caja: 9 pallets).
+- [x] Los 3 casos inválidos (sin fecha, más de 99 pallets con 9000 cajas, sin cajas) no generan hojas; los antes inválidos (85 en Disco, dos modelos en Devoto, cajas con film en Henderson) ahora se reparten solos.
 
 ### 16.3 Interfaz
 
 - [x] Lista con DISCO, DEVOTO, TA-TA SA, HENDERSON y OTRO (manual); OTRO muestra el campo del nombre.
 - [x] Selector de fecha grande; por defecto la fecha de hoy.
-- [x] Al subir la cantidad de pallets, los nuevos copian el pallet 1; al editar otro pallet deja de copiarse.
-- [x] Cada pallet muestra su total y su error; el resumen muestra pallets, cajas y hojas; los máximos del cliente se ven bajo la cantidad de pallets.
-- [x] «Cargá al menos una caja» solo aparece después de tocar «Generar carteles».
+- [x] Cinco campos de cajas (uno por modelo); la lista de pallets armados se actualiza al escribir, con el contenido de cada pallet.
+- [x] El resumen muestra pallets, cajas y hojas; los máximos del cliente se ven sobre los campos.
+- [x] «Cargá al menos una caja», «Elegí el cliente» y «Escribí el nombre» se ven en rojo solo después de tocar «Generar carteles»; un valor no numérico se marca en rojo enseguida.
 - [x] Cambiar un dato después de generar actualiza la vista previa.
 - [x] El cubo gira hacia la izquierda al entrar y en sentido contrario al volver; el botón se bloquea durante el giro.
 - [x] Con movimiento reducido el cambio es instantáneo.
@@ -344,7 +343,7 @@ Verificado el 2026-12-04 con Chromium sin interfaz (`tools/pruebas/`: 190 autopr
 ### 16.4 Pendiente
 
 - [ ] **Impresión real desde Chrome** de al menos 1 y 3 pallets: márgenes, escala 100 %, sin hojas extra, grosor de líneas y legibilidad desde lejos.
-- [ ] Confirmar con el usuario las decisiones del desarrollador de la sección 15.11 (límite de film 42, mezcla de films, cliente manual, 99 pallets, copia del pallet 1, tamaños de las filas).
+- [ ] Confirmar con el usuario las decisiones del desarrollador de la sección 15.11 (límite de film 42, mezcla de films, cliente manual, 99 pallets, forma de repartir, tamaños de las filas).
 - [ ] Probar el modo completo en el Apps Script publicado (después de copiar los archivos y desplegar una versión nueva).
 
 ## 10. Criterio de aprobación

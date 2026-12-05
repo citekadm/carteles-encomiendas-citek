@@ -495,6 +495,7 @@ Pedido del usuario: un subapartado aparte para generar carteles de **ventas por 
 | Film 500 y Film 350 | 18 cajas | límite desconocido; de fábrica vienen 42 |
 
 - **Mezcla:** en DISCO, DEVOTO y TA-TA SA **cada hoja lleva un solo modelo**. En HENDERSON se pueden mezclar modelos en un mismo pallet sin superar el máximo (ejemplo: 70 de 60x44 y 30 de 60x30).
+- **Idea principal (aclarada por el usuario, 2026-12-04): se cargan las cantidades de cajas y el sistema arma los pallets y reparte las cantidades solo.** No se carga la cantidad de pallets ni el contenido de cada uno.
 - **Bultos = pallets.** Cada bulto es **una hoja A4 vertical completa** (no dos por hoja y sin línea de corte central, porque los pallets son mucho más voluminosos que las cajas de encomienda).
 - **Fecha de entrega:** selector grande y legible; se imprime como `DD | MM | AA`.
 - **Navegación:** un botón del encabezado cambia de modo. La pantalla actual gira hacia la izquierda como un cubo y entra la otra; de lo anterior solo quedan la **vista previa** y los botones **Generar carteles, Imprimir y Nuevo envío**, y aparecen los campos y desplegables nuevos.
@@ -502,8 +503,13 @@ Pedido del usuario: un subapartado aparte para generar carteles de **ventas por 
 **Cómo funciona (implementación):**
 
 - **No lee ni escribe en `Hoja2` ni en ninguna otra hoja.** No usa `Code.gs`. La lista de clientes y todos los límites están definidos en un único objeto (`CFG_MAY` en `gas/JavaScript.html`).
-- **Pantalla del modo:** cliente (una opción por tarjeta; «OTRO (manual)» pide el nombre), fecha, cantidad de pallets (1 a 99, con − / +) y una tarjeta por pallet con un campo por modelo. Resumen con pallets, cajas y hojas A4. Debajo de la cantidad de pallets se muestran los máximos del cliente elegido.
-- **Reglas por pallet** (cada una bloquea la generación y se explica en la tarjeta del pallet): al menos una caja; solo números enteros; no superar el máximo del grupo (cajas o film); un solo modelo si el cliente no mezcla; nunca cajas con film en el mismo pallet. También se exige cliente (y nombre si es manual) y fecha válida.
+- **Pantalla del modo:** cliente (una opción por tarjeta; «OTRO (manual)» pide el nombre), fecha, y **cinco campos con las cajas totales de cada modelo**. Resumen con pallets, cajas y hojas A4; debajo, la lista de pallets armados (solo lectura) con su contenido. Bajo los campos se muestran los máximos del cliente elegido.
+- **Armado automático de pallets** (función `Mayorista.armar`, con autopruebas):
+  - **DISCO, DEVOTO, TA-TA SA y manual (un modelo por hoja):** cada modelo va en sus propios pallets, llenos hasta el máximo; el último lleva el resto. Ejemplo DISCO, 200 blancas: 84 + 84 + 32. Dos modelos nunca comparten pallet (40 blancas y 44 verdes: dos pallets).
+  - **HENDERSON (mezcla):** los modelos del mismo grupo se completan juntos hasta el máximo, y un modelo puede continuar en el pallet siguiente. Ejemplos: 70 de 60x44 y 30 de 60x30: un pallet con 70 + 30; 140 de 60x44 y 60 de 60x30: pallet 1 con 100 de 60x44 y pallet 2 con 40 de 60x44 y 60 de 60x30.
+  - **Cajas y film nunca comparten pallet:** primero se arman los pallets de cajas (60x44 blanco, 60x44 verde, 60x30) y después los de film (Film 500, Film 350), en ese orden.
+  - Se conservan todas las cajas cargadas y ningún pallet supera su máximo. Si hacen falta más de 99 pallets, no se genera y se pide dividir el envío.
+- **Qué bloquea la generación:** cliente sin elegir (o manual sin nombre), fecha inválida, sin ninguna caja, valores que no sean números enteros y más de 99 pallets. Los máximos ya no son un error: el sistema reparte.
 - **Cartel:** la fila `CAJAS EN EL PALLET` muestra el total del pallet; la fila `TIPO` muestra `60X44 BLANCO`, `60X44 VERDE`, `60X30`, `FILM 500` o `FILM 350`; si el pallet mezcla modelos, una línea por modelo con su cantidad (`60X44 BLANCO: 70` y `60X30: 30`). La fila `BULTOS` muestra el número de pallet y el total (`1 DE 3`). Sin remitente, sin marca de agua, sin «FACTURA EN CAJA» ni condición especial (la muestra no los tiene). Tipografía sans-serif sin negrita, como la muestra.
 - **Ajuste de texto:** la misma regla de 15.7 (mayor tamaño que entra en su celda, con 3 % de margen; nunca se corta ni se abrevia). Los cuatro clientes fijos van siempre en una línea; el nombre manual puede usar dos líneas si tiene varias palabras.
 - **Vista previa e impresión:** mismo HTML y CSS, A4 vertical, una hoja por pallet. En este modo no se ofrecen «Generar PNG», FRÁGIL ni «Recargar clientes». Cada modo genera lo suyo: al cambiar de modo se limpia la vista previa; «Nuevo envío» limpia solo el modo actual. Con «movimiento reducido» activado en el sistema, el cambio es instantáneo, sin giro.
@@ -513,8 +519,8 @@ Pedido del usuario: un subapartado aparte para generar carteles de **ventas por 
 1. **Límite de film de TA-TA SA y HENDERSON: 42** (valor provisional; la pantalla lo marca como «provisional»). Se cambia en `CFG_MAY`.
 2. **Film 500 y Film 350 se pueden mezclar entre sí en HENDERSON** (hasta 42 en total). Cajas con film nunca se mezclan.
 3. **Cliente manual:** se trata como «resto de clientes»: un solo modelo por hoja, 100 cajas y 42 de film (todo provisional). No se indicó una regla para este caso.
-4. **Contenido de cada pallet:** cada pallet tiene sus propias cantidades (el último suele ir incompleto). El pallet 1 se copia a los demás mientras no se editen a mano; al tocar un campo de otro pallet, ese pallet deja de copiarse. Hay que vaciar los campos heredados que no correspondan.
-5. **Máximo de 99 pallets** por envío (para no armar listas de cientos de tarjetas).
+4. **Reparto de los pallets:** se llena cada pallet hasta el máximo y el último lleva el resto (en lugar de repartir parejo, por ejemplo 67 + 67 + 66). En HENDERSON los modelos se completan en el orden de la lista; un modelo puede quedar partido entre dos pallets.
+5. **Máximo de 99 pallets** por envío, y no hay edición manual del reparto (si hace falta, se cargan menos cajas por envío).
 6. **Fecha:** por defecto la de hoy; selector nativo del navegador (Chrome). El año va en dos dígitos (2000 a 2099).
 7. **TIPO impreso:** `60X44 BLANCO`, etc. Se descartó el «V B2» de la muestra, que se supone nomenclatura anterior.
 8. **La etiqueta de la fila de bultos es `BULTOS`** (como en la muestra de Devoto) y el texto es `n DE N`.

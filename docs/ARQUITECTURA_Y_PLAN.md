@@ -82,7 +82,7 @@ La distribución final de funciones podrá detallarse durante el diseño técnic
 
 - `Index.html`: las dos columnas de encomiendas pasan a ser una «cara» (`#cara-enc`) de un cubo (`#cubo`); la otra cara (`#cara-may`) es la de venta mayorista. La vista previa y los botones están fuera del cubo y se comparten.
 - `Styles.html`: animación del cubo (`.cubo`, `.gira`, keyframes `sale-*` / `entra-*`), controles del modo y cartel `.cartel-m` sobre `.hoja.hoja-m` (A4 vertical, una hoja por pallet).
-- `JavaScript.html`: `CFG_MAY` (clientes, modelos y límites: único lugar para cambiarlos), `Mayorista` (reglas puras, cubiertas por `autopruebas()`), `crearHojaM` / `ajustarM` / `medirM` / `renderMayorista` (cartel; reutiliza `fijarTam` y `aplicarE` del ajuste de texto), `estMay` (estado temporal en memoria) e `irModo` (giro del cubo). Las acciones Generar, Imprimir y Nuevo envío despachan según `modo`.
+- `JavaScript.html`: `CFG_MAY` (clientes, modelos y límites: único lugar para cambiarlos), `Mayorista` (reglas puras y armado automático de pallets con `armar`, cubiertos por `autopruebas()`), `crearHojaM` / `ajustarM` / `medirM` / `renderMayorista` (cartel; reutiliza `fijarTam` y `aplicarE` del ajuste de texto), `estMay` (estado temporal en memoria) e `irModo` (giro del cubo). Las acciones Generar, Imprimir y Nuevo envío despachan según `modo`.
 
 ## 4. Reglas de negocio que deben centralizarse
 

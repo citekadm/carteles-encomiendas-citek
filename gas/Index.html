@@ -103,17 +103,9 @@
         </div>
         <div class="col2">
           <section class="card">
-            <h2>Pallets</h2>
-            <label class="f" for="m-pallets">Cantidad de pallets (1 a 99)</label>
-            <div class="stepper">
-              <input type="text" id="m-pallets" inputmode="numeric" autocomplete="off">
-              <div class="paso">
-                <button type="button" id="m-menos" class="btn-paso" aria-label="Restar un pallet" title="Restar un pallet">&minus;</button>
-                <button type="button" id="m-mas" class="btn-paso" aria-label="Sumar un pallet" title="Sumar un pallet">+</button>
-              </div>
-            </div>
+            <h2>Cajas a enviar</h2>
             <p id="m-nota" class="nota"></p>
-            <div id="m-lista" class="m-lista"></div>
+            <div class="pal-campos cajas-m" id="m-cajas"></div>
           </section>
           <section class="card" id="m-resumen">
             <h2>Resumen</h2>
@@ -123,6 +115,11 @@
               <div class="stat"><b id="s-m-hojas">–</b><span>hojas A4</span></div>
             </div>
             <p id="m-resumen-txt"></p>
+          </section>
+          <section class="card">
+            <h2>Pallets armados</h2>
+            <p class="nota">Se arman solos: cada pallet se llena hasta el máximo del cliente y el último lleva el resto.</p>
+            <div id="m-lista" class="m-lista"></div>
           </section>
           <p class="aviso">Cada pallet es una hoja A4 vertical. Al imprimir elegí papel A4, escala 100 %, márgenes «Ninguno» y desactivá «Encabezados y pies de página».</p>
         </div>

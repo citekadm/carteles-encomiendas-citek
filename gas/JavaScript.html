@@ -407,9 +407,38 @@
     ['1.5', 'abc', '-3', '1e2', '2 3'].forEach(function (t) { eq('pallet rechaza "' + t + '"', pv('disco', { b: t }).ok, false); });
     eq('pallet acepta " 20 "', pv('disco', { b: ' 20 ' }).total, 20);
     eq('sin cliente: igual valida números', pv('', { b: 5 }).ok, true);
-    // cantidad de pallets
-    ['0', '100', '1.5', 'x', '', '-1'].forEach(function (t) { eq('pallets rechaza "' + t + '"', Mayorista.validarPallets(t).ok, false); });
-    [['1', 1], ['99', 99], [' 5 ', 5]].forEach(function (q) { eq('pallets acepta "' + q[0] + '"', Mayorista.validarPallets(q[0]).valor, q[1]); });
+    // armado automático de pallets
+    function arm(cli, vals) { var v = {}; Object.keys(vals).forEach(function (k) { v[k] = String(vals[k]); }); var a = Mayorista.armar(cli, v); return a; }
+    function forma(a) { return a.porPallet.map(function (r) { return r.lineas.map(function (l) { return l.n + l.id; }).join('+'); }).join(' | '); }
+    eq('disco 84 blanco: 1 pallet', forma(arm('disco', { b: 84 })), '84b'); eq('disco 85 blanco: 84 + 1', forma(arm('disco', { b: 85 })), '84b | 1b');
+    eq('disco 200 blanco: 84, 84, 32', forma(arm('disco', { b: 200 })), '84b | 84b | 32b');
+    eq('disco no mezcla modelos (40 + 44)', forma(arm('disco', { b: 40, v: 44 })), '40b | 44v');
+    eq('disco blanco 100 + verde 100', forma(arm('devoto', { b: 100, v: 100 })), '84b | 16b | 84v | 16v');
+    eq('disco film 46: 18, 18, 10', forma(arm('disco', { f5: 46 })), '18f5 | 18f5 | 10f5'); eq('disco films separados', forma(arm('disco', { f5: 9, f3: 9 })), '9f5 | 9f3');
+    eq('tata 437 verde: 5 pallets', arm('tata', { v: 437 }).porPallet.length, 5); eq('tata 437 verde: último con 37', arm('tata', { v: 437 }).porPallet[4].total, 37);
+    eq('tata film 43: 42 + 1', forma(arm('tata', { f3: 43 })), '42f3 | 1f3');
+    eq('henderson 70 + 30 en un solo pallet', forma(arm('henderson', { b: 70, c: 30 })), '70b+30c');
+    eq('henderson 140 + 60: 100 y 40+60', forma(arm('henderson', { b: 140, c: 60 })), '100b | 40b+60c');
+    eq('henderson 3 modelos 40+30+30', forma(arm('henderson', { b: 40, v: 30, c: 30 })), '40b+30v+30c');
+    eq('henderson 150 blanco + 60 de 60x30', forma(arm('henderson', { b: 150, c: 60 })), '100b | 50b+50c | 10c');
+    eq('henderson cajas y film nunca juntos', forma(arm('henderson', { b: 50, f5: 10 })), '50b | 10f5');
+    eq('henderson films 20+22 juntos', forma(arm('henderson', { f5: 20, f3: 22 })), '20f5+22f3'); eq('henderson films 20+23: 42 y 1', forma(arm('henderson', { f5: 20, f3: 23 })), '20f5+22f3 | 1f3');
+    eq('manual 120: 100 + 20', forma(arm('otro', { c: 120 })), '100c | 20c'); eq('manual no mezcla', forma(arm('otro', { b: 5, c: 5 })), '5b | 5c');
+    // las cajas se conservan siempre y ningún pallet supera su máximo ni mezcla grupos
+    [['disco', { b: 333, v: 41, f5: 55 }], ['henderson', { b: 333, v: 41, c: 7, f5: 55, f3: 9 }], ['tata', { c: 999, f3: 100 }], ['otro', { b: 1, v: 2, c: 3, f5: 4, f3: 5 }]].forEach(function (q) {
+      var a = arm(q[0], q[1]), sum = 0, ent = 0, cli = Mayorista.cliente(q[0]), bien = true;
+      Object.keys(q[1]).forEach(function (k) { ent += q[1][k]; });
+      a.porPallet.forEach(function (r) {
+        sum += r.total;
+        if (!Mayorista.validarPallet(q[0], (function () { var v = {}; r.lineas.forEach(function (l) { v[l.id] = String(l.n); }); return v; })()).ok) bien = false;
+      });
+      eq(q[0] + ': se conservan las cajas', sum, ent); eq(q[0] + ': cada pallet cumple las reglas', bien, true);
+    });
+    ['1.5', 'abc', '-3', '1e2', '2 3'].forEach(function (t) { eq('armar rechaza "' + t + '"', arm('disco', { b: t }).ok, false); });
+    eq('armar sin cajas no genera', arm('disco', {}).ok, false); eq('armar con ceros no genera', arm('disco', { b: 0, v: '' }).ok, false);
+    eq('armar acepta " 20 "', arm('disco', { b: ' 20 ' }).cajas, 20);
+    eq('más de 99 pallets no genera', arm('disco', { b: 84 * 99 + 1 }).ok, false); eq('exactamente 99 pallets sí', arm('disco', { b: 84 * 99 }).porPallet.length, 99);
+    eq('sin cliente no arma', arm('', { b: 5 }).ok, false);
     // fecha DD | MM | AA con dos dígitos
     var fe = Mayorista.validarFecha('2026-11-26'); eq('fecha ok', fe.ok, true); eq('fecha dd', fe.dd, '26'); eq('fecha mm', fe.mm, '11'); eq('fecha aa', fe.aa, '26');
     eq('fecha con ceros', Mayorista.validarFecha('2027-03-05').dd + '|' + Mayorista.validarFecha('2027-03-05').mm + '|' + Mayorista.validarFecha('2027-03-05').aa, '05|03|27');
@@ -422,16 +451,15 @@
     eq('nombre manual en mayúsculas', Mayorista.nombre('otro', ' ñandú srl '), 'ÑANDÚ SRL'); eq('sin cliente', Mayorista.nombre(''), '');
     eq('blanco en mayúsculas', Mayorista.cfg.modelos[0].tipo, '60X44 BLANCO'); eq('verde en mayúsculas', Mayorista.cfg.modelos[1].tipo, '60X44 VERDE');
     // envío completo: una hoja por pallet, numeración 1..N, mismo cliente y fecha en todas
-    var em = { cli: 'henderson', nombre: '', fecha: '2026-11-26', npal: '3', pallets: [{ vals: { b: '70', c: '30' } }, { vals: { b: '70', c: '30' } }, { vals: { v: '12' } }, { vals: { v: '99' } }] };
+    var em = { cli: 'henderson', nombre: '', fecha: '2026-11-26', cajas: { b: '140', v: '', c: '60', f5: '', f3: '' } };
     var vm = Mayorista.validar(em), dm = Mayorista.descriptores(em, vm);
-    eq('envío mayorista ok (ignora pallets sobrantes)', vm.ok, true); eq('una hoja por pallet', dm.length, 3);
-    eq('numeración de pallets', dm.map(function (x) { return x.n + '/' + x.total; }).join(' '), '1/3 2/3 3/3');
-    eq('cajas por pallet', dm.map(function (x) { return x.cajas; }).join(), '100,100,12'); eq('misma fecha en todos', dm.every(function (x) { return x.fecha.dd === '26'; }), true);
-    eq('tipo del pallet 1 mixto', dm[0].tipo, '60X44 BLANCO: 70\n60X30: 30'); eq('tipo del pallet 3', dm[2].tipo, '60X44 VERDE');
-    em.pallets[1].vals = { b: '101' }; eq('un pallet inválido invalida el envío', Mayorista.validar(em).ok, false);
-    em.pallets[1].vals = { b: '1' }; em.cli = ''; eq('sin cliente no genera', Mayorista.validar(em).ok, false);
+    eq('envío mayorista ok', vm.ok, true); eq('una hoja por pallet', dm.length, 2);
+    eq('numeración de pallets', dm.map(function (x) { return x.n + '/' + x.total; }).join(' '), '1/2 2/2');
+    eq('cajas por pallet', dm.map(function (x) { return x.cajas; }).join(), '100,100'); eq('misma fecha en todos', dm.every(function (x) { return x.fecha.dd === '26'; }), true);
+    eq('tipo del pallet 1', dm[0].tipo, '60X44 BLANCO'); eq('tipo del pallet 2 mixto', dm[1].tipo, '60X44 BLANCO: 40\n60X30: 60');
+    em.cli = ''; eq('sin cliente no genera', Mayorista.validar(em).ok, false);
     em.cli = 'otro'; em.nombre = '  '; eq('manual sin nombre no genera', Mayorista.validar(em).ok, false);
-    em.nombre = 'Kiosco'; em.pallets[0].vals = { c: '5' }; em.pallets[2].vals = { c: '7' }; eq('manual con nombre genera', Mayorista.validar(em).ok, true);
+    em.nombre = 'Kiosco'; eq('manual con nombre genera', Mayorista.validar(em).ok, true);
     em.fecha = ''; eq('sin fecha no genera', Mayorista.validar(em).ok, false);
     console.log(fallos.length ? 'FALLOS (' + fallos.length + ' de ' + total + '):\n' + fallos.join('\n') : 'Autopruebas OK: ' + total + ' comprobaciones.');
     return { total: total, fallos: fallos };
@@ -684,7 +712,7 @@
       { id: 'otro',      nombre: '',          mezcla: false, tope: { caja: 100, film: 42 }, provisional: { caja: true, film: true } } // ingreso manual
     ]
   };
-  var MSG_VACIO = 'Cargá al menos una caja en este pallet.';
+  var MSG_VACIO = 'Cargá al menos una caja.', MSG_CLI = 'Elegí el cliente.', MSG_NOMBRE = 'Escribí el nombre del cliente.';
   var Mayorista = {
     cfg: CFG_MAY,
     cliente: function (id) {
@@ -702,14 +730,6 @@
       t = String(t == null ? '' : t).trim();
       if (t === '') return 0;
       return /^\d{1,6}$/.test(t) ? parseInt(t, 10) : NaN;
-    },
-    validarPallets: function (t) {
-      t = String(t == null ? '' : t).trim();
-      if (t === '') return { ok: false, mensaje: 'Ingresá la cantidad de pallets.' };
-      if (!/^\d+$/.test(t)) return { ok: false, mensaje: 'La cantidad de pallets debe ser un número entero positivo.' };
-      var v = parseInt(t, 10);
-      if (v < 1 || v > CFG_MAY.maxPallets) return { ok: false, mensaje: 'La cantidad de pallets debe estar entre 1 y ' + CFG_MAY.maxPallets + '.' };
-      return { ok: true, valor: v };
     },
     // Fecha 'AAAA-MM-DD' (la del selector) -> dos dígitos cada una.
     validarFecha: function (t) {
@@ -745,17 +765,51 @@
       if (lineas.length === 1) return lineas[0].tipo;
       return lineas.map(function (l) { return l.tipo + ': ' + l.n; }).join('\n');
     },
-    // Validación completa del envío mayorista. est = {cli, nombre, fecha, npal, pallets:[{vals}]}.
+    // Arma los pallets a partir de las cajas TOTALES de cada modelo (cajas = {idModelo: texto}).
+    // - Cliente que no mezcla (DISCO, DEVOTO, TA-TA SA, manual): cada modelo va en sus propios pallets, llenos hasta el máximo; el último lleva el resto.
+    // - Cliente que mezcla (HENDERSON): los modelos del mismo grupo se van completando juntos hasta el máximo (un modelo puede continuar en el pallet siguiente).
+    // - Cajas y film nunca comparten pallet: primero se arman los de cajas y después los de film. Orden de los modelos: el de CFG_MAY.
+    // Devuelve {ok, errores, porPallet:[{lineas:[{id,tipo,grupo,n}], total}], cajas:total}.
+    armar: function (cliId, cajas) {
+      var cli = Mayorista.cliente(cliId), errores = [], tot = {}, hay = false, malos = false, suma = 0;
+      CFG_MAY.modelos.forEach(function (m) {
+        var n = Mayorista.cantidad(cajas[m.id]);
+        if (isNaN(n)) { malos = true; errores.push('«' + m.nombre + '»: ingresá solo números enteros.'); return; }
+        tot[m.id] = n; suma += n; if (n > 0) hay = true;
+      });
+      if (malos) return { ok: false, errores: errores, porPallet: [], cajas: 0 };
+      if (!hay) return { ok: false, errores: [MSG_VACIO], porPallet: [], cajas: 0 };
+      if (!cli) return { ok: false, errores: [], porPallet: [], cajas: suma }; // el aviso «Elegí el cliente» lo agrega validar()
+      var pallets = [], grupos = ['caja', 'film'];
+      grupos.forEach(function (g) {
+        var modelos = CFG_MAY.modelos.filter(function (m) { return m.grupo === g && tot[m.id] > 0; }), tope = cli.tope[g], actual = null, libre = 0;
+        modelos.forEach(function (m) {
+          var resto = tot[m.id];
+          while (resto > 0) {
+            if (!actual || libre === 0 || !cli.mezcla) { actual = []; pallets.push(actual); libre = tope; } // sin mezcla cada modelo abre su propio pallet
+            var n = Math.min(resto, libre);
+            actual.push({ id: m.id, tipo: m.tipo, grupo: m.grupo, n: n });
+            resto -= n; libre -= n;
+            if (!cli.mezcla && resto === 0) { actual = null; }
+          }
+          if (!cli.mezcla) { actual = null; }
+        });
+      });
+      var por = pallets.map(function (ls) { var t = 0; ls.forEach(function (l) { t += l.n; }); return { lineas: ls, total: t }; });
+      if (por.length > CFG_MAY.maxPallets) {
+        return { ok: false, errores: ['Con esas cantidades hacen falta ' + por.length + ' pallets y el máximo por envío es ' + CFG_MAY.maxPallets + '. Dividí el envío.'], porPallet: [], cajas: suma };
+      }
+      return { ok: true, errores: [], porPallet: por, cajas: suma };
+    },
+    // Validación completa del envío mayorista. est = {cli, nombre, fecha, cajas:{idModelo: texto}}.
     validar: function (est) {
       var errores = [], cli = Mayorista.cliente(est.cli);
-      if (!cli) errores.push('Elegí el cliente.');
-      else if (cli.id === 'otro' && !String(est.nombre || '').trim()) errores.push('Escribí el nombre del cliente.');
+      if (!cli) errores.push(MSG_CLI);
+      else if (cli.id === 'otro' && !String(est.nombre || '').trim()) errores.push(MSG_NOMBRE);
       var f = Mayorista.validarFecha(est.fecha); if (!f.ok) errores.push(f.mensaje);
-      var np = Mayorista.validarPallets(est.npal); if (!np.ok) errores.push(np.mensaje);
-      var lista = np.ok ? est.pallets.slice(0, np.valor) : est.pallets;
-      var por = lista.map(function (p) { return Mayorista.validarPallet(est.cli, p.vals); });
-      var ok = !errores.length && por.every(function (r) { return r.ok; });
-      return { ok: ok, errores: errores, porPallet: por, fecha: f, pallets: np };
+      var a = Mayorista.armar(est.cli, est.cajas);
+      a.errores.forEach(function (m) { errores.push(m); });
+      return { ok: !errores.length && a.ok, errores: errores, porPallet: a.porPallet, fecha: f, cajas: a.cajas };
     },
     // Un descriptor por pallet (= una hoja): numeración correlativa 1 a N; la fecha y el cliente se repiten.
     descriptores: function (est, v) {
@@ -828,25 +882,21 @@
   var estMay;
   function dos(n) { return (n < 10 ? '0' : '') + n; }
   function hoyISO() { var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
-  function palletVacio(copiar) {
-    var vals = {};
-    CFG_MAY.modelos.forEach(function (m) { vals[m.id] = copiar ? copiar[m.id] : ''; });
-    return { vals: vals, manual: false }; // manual = el usuario lo editó: deja de copiar el pallet 1
-  }
-  function estMayVacio() { return { cli: '', nombre: '', fecha: hoyISO(), npal: '1', pallets: [palletVacio()], intentado: false }; }
+  function cajasVacias() { var c = {}; CFG_MAY.modelos.forEach(function (m) { c[m.id] = ''; }); return c; }
+  function estMayVacio() { return { cli: '', nombre: '', fecha: hoyISO(), cajas: cajasVacias(), intentado: false }; }
 
   var ICONO_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'; // constante propia: no incluye datos
   function notaM() {
     var c = Mayorista.cliente(estMay.cli), t = $('m-nota');
-    if (!c) { t.textContent = 'Elegí un cliente para ver los máximos por pallet.'; return; }
+    if (!c) { t.textContent = 'Cargá las cajas de cada modelo: los pallets se arman solos. Elegí un cliente para ver sus máximos por pallet.'; return; }
     var prov = function (k) { return c.provisional && c.provisional[k] ? ' (provisional)' : ''; };
     t.textContent = 'Máximo por pallet: ' + c.tope.caja + ' cajas' + prov('caja') + ' · ' + c.tope.film + ' de film' + prov('film') + '. ' +
-      (c.mezcla ? 'Se pueden mezclar modelos de cajas (o de film), nunca cajas con film.' : 'Un solo modelo por hoja.');
+      (c.mezcla ? 'Los modelos de cajas (o de film) se completan juntos en cada pallet; nunca cajas con film.' : 'Un solo modelo por hoja.');
   }
   function construirClientesM() {
     var box = $('m-clientes'); box.textContent = '';
     CFG_MAY.clientes.forEach(function (c) {
-      var lab = el('label', 'toast' + (c.id === 'otro' ? ' manual' : '')), inp = el('input', 'toast-in');
+      var lab = el('label', 'toast'), inp = el('input', 'toast-in');
       inp.type = 'radio'; inp.name = 'm-cli'; inp.value = c.id; inp.id = 'm-cli-' + c.id;
       var caja = el('span', 'toast-box'), ic = el('span', 'toast-ic'), tx = el('span', 'toast-tx');
       ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = ICONO_OK;
@@ -858,70 +908,46 @@
       });
     });
   }
-  function construirPallets() {
-    var box = $('m-lista'); box.textContent = '';
-    estMay.pallets.forEach(function (p, i) {
-      var card = el('div', 'pal'), cab = el('div', 'pal-cab'), campos = el('div', 'pal-campos');
-      card.dataset.i = i;
-      cab.appendChild(el('b', null, 'Pallet ' + (i + 1) + ' de ' + estMay.pallets.length)); cab.appendChild(el('span', 'pal-tot', '0 cajas'));
-      CFG_MAY.modelos.forEach(function (m) {
-        var l = el('label', 'pal-c'), inp = el('input');
-        inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.placeholder = '0'; inp.dataset.m = m.id; inp.value = p.vals[m.id];
-        inp.setAttribute('aria-label', 'Pallet ' + (i + 1) + ' · ' + m.nombre);
-        inp.addEventListener('input', function () { palletInput(i, m.id, this.value); });
-        l.appendChild(el('span', null, m.nombre)); l.appendChild(inp); campos.appendChild(l);
-      });
-      card.appendChild(cab); card.appendChild(campos); card.appendChild(el('p', 'pal-err')); box.appendChild(card);
+  function construirCajasM() { // un campo por modelo: cajas TOTALES del envío
+    var box = $('m-cajas'); box.textContent = '';
+    CFG_MAY.modelos.forEach(function (m) {
+      var l = el('label', 'pal-c'), inp = el('input');
+      inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.placeholder = '0'; inp.id = 'm-q-' + m.id;
+      inp.addEventListener('input', function () { estMay.cajas[m.id] = this.value; resumenM(); });
+      l.appendChild(el('span', null, m.nombre)); l.appendChild(inp); box.appendChild(l);
     });
-  }
-  // El pallet 1 se copia a los demás mientras no se editen a mano (el último suele ir incompleto).
-  function palletInput(i, mid, val) {
-    estMay.pallets[i].vals[mid] = val;
-    if (i === 0) {
-      estMay.pallets.forEach(function (q, j) {
-        if (j === 0 || q.manual) return;
-        q.vals[mid] = val;
-        var inp = document.querySelector('#m-lista .pal[data-i="' + j + '"] input[data-m="' + mid + '"]');
-        if (inp) inp.value = val;
-      });
-    } else { estMay.pallets[i].manual = true; }
-    resumenM();
-  }
-  function cambiarNpal() {
-    var r = Mayorista.validarPallets(estMay.npal);
-    if (r.ok && r.valor !== estMay.pallets.length) {
-      while (estMay.pallets.length < r.valor) estMay.pallets.push(palletVacio(estMay.pallets[0].vals));
-      estMay.pallets.length = r.valor;
-      construirPallets();
-    }
-    resumenM();
   }
   function resumenM() {
-    var v = Mayorista.validar(estMay), np = v.pallets, cajas = 0, hayMal = false, msgs = v.errores.slice();
-    Array.prototype.forEach.call(document.querySelectorAll('#m-lista .pal'), function (card, i) {
-      var r = v.porPallet[i]; if (!r) return;
-      // «Cargá al menos una caja» solo se muestra después de tocar «Generar carteles»
-      var errs = r.errores.filter(function (m) { return estMay.intentado || m !== MSG_VACIO; });
-      card.querySelector('.pal-tot').textContent = r.total + (r.total === 1 ? ' caja' : ' cajas');
-      card.querySelector('.pal-err').textContent = errs.join(' ');
-      card.classList.toggle('mal', errs.length > 0);
-      if (errs.length) hayMal = true;
-      errs.forEach(function (m) { msgs.push('Pallet ' + (i + 1) + ': ' + m); });
-    });
-    v.porPallet.forEach(function (r) { cajas += r.total; });
-    $('s-m-pallets').textContent = np.ok ? np.valor : '–';
-    $('s-m-hojas').textContent = np.ok ? np.valor : '–';
-    $('s-m-cajas').textContent = np.ok && cajas ? cajas : '–';
+    var v = Mayorista.validar(estMay), n = v.porPallet.length, lista = $('m-lista');
+    // «Cargá al menos una caja», «Elegí el cliente» y «Escribí el nombre» son avisos de «falta completar»: en rojo solo después de tocar «Generar carteles»
+    var pend = [MSG_VACIO, MSG_CLI, MSG_NOMBRE], hayMal = v.errores.some(function (m) { return pend.indexOf(m) < 0; });
+    $('s-m-pallets').textContent = v.ok ? n : '–';
+    $('s-m-hojas').textContent = v.ok ? n : '–';
+    $('s-m-cajas').textContent = v.cajas ? v.cajas : '–';
     $('m-resumen').classList.toggle('error', !v.ok && (estMay.intentado || hayMal));
     $('m-resumen-txt').textContent = v.ok
-      ? 'Todo listo: ' + np.valor + (np.valor === 1 ? ' pallet' : ' pallets') + ' · ' + cajas + (cajas === 1 ? ' caja' : ' cajas') + ' en total · una hoja A4 vertical por pallet.'
-      : msgs.slice(0, 4).join('\n') + (msgs.length > 4 ? '\n…' : '');
+      ? 'Se arman ' + n + (n === 1 ? ' pallet' : ' pallets') + ' con ' + v.cajas + (v.cajas === 1 ? ' caja' : ' cajas') + ' · una hoja A4 vertical por pallet.'
+      : v.errores.slice(0, 4).join('\n');
+    // Distribución armada: una tarjeta por pallet (solo lectura).
+    lista.textContent = '';
+    if (!v.porPallet.length || !v.ok) return;
+    v.porPallet.forEach(function (r, i) {
+      var card = el('div', 'pal'), cab = el('div', 'pal-cab');
+      cab.appendChild(el('b', null, 'Pallet ' + (i + 1) + ' de ' + n)); cab.appendChild(el('span', 'pal-tot', r.total + (r.total === 1 ? ' caja' : ' cajas')));
+      card.appendChild(cab);
+      r.lineas.forEach(function (l) {
+        var f = el('div', 'pal-det'); f.appendChild(el('span', null, CFG_MAY.modelos.filter(function (m) { return m.id === l.id; })[0].nombre)); f.appendChild(el('b', null, String(l.n)));
+        card.appendChild(f);
+      });
+      lista.appendChild(card);
+    });
   }
   function volcarM() { // estado -> formulario
     CFG_MAY.clientes.forEach(function (c) { $('m-cli-' + c.id).checked = estMay.cli === c.id; });
     $('m-otro').hidden = estMay.cli !== 'otro'; $('m-nombre').value = estMay.nombre;
-    $('m-fecha').value = estMay.fecha; $('m-pallets').value = estMay.npal;
-    construirPallets(); notaM(); resumenM();
+    $('m-fecha').value = estMay.fecha;
+    CFG_MAY.modelos.forEach(function (m) { $('m-q-' + m.id).value = estMay.cajas[m.id]; });
+    notaM(); resumenM();
   }
   function generarMay() {
     estMay.intentado = true;
@@ -933,17 +959,6 @@
   }
   $('m-nombre').addEventListener('input', function () { estMay.nombre = this.value; resumenM(); });
   ['input', 'change'].forEach(function (t) { $('m-fecha').addEventListener(t, function () { estMay.fecha = this.value; resumenM(); }); });
-  $('m-pallets').addEventListener('input', function () { estMay.npal = this.value; cambiarNpal(); });
-  function pasoPallets(d) {
-    var f = $('m-pallets'), v = Mayorista.validarPallets(f.value), n = v.ok ? v.valor + d : 1;
-    f.value = String(Math.min(CFG_MAY.maxPallets, Math.max(1, n)));
-    f.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  $('m-mas').onclick = function () { pasoPallets(1); };
-  $('m-menos').onclick = function () { pasoPallets(-1); };
-  $('m-pallets').addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); pasoPallets(e.key === 'ArrowUp' ? 1 : -1); }
-  });
 
   // Cambio de modo: la cara actual gira como un cubo hacia la izquierda y entra la otra (CSS en Styles.html).
   // De lo anterior quedan solo la vista previa y los botones Generar / Imprimir / Nuevo.
@@ -974,6 +989,7 @@
   volcar();
   estMay = estMayVacio();
   construirClientesM();
+  construirCajasM();
   volcarM();
 
   $('b-recargar').onclick = cargar;
