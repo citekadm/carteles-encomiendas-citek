@@ -295,7 +295,7 @@ Verificado el 2026-11-25 con Chromium sin interfaz (11 casos, 100 autopruebas, s
 
 ## 16. Venta mayorista (especificación 15.11)
 
-Verificado el 2026-12-04 con Chromium sin interfaz (`tools/pruebas/`: 243 autopruebas, 12 casos de encomiendas y 18 de venta mayorista, con capturas y PDF). No reemplaza la impresión real desde Chrome.
+Verificado el 2026-12-04 con Chromium sin interfaz (`tools/pruebas/`: 251 autopruebas, 12 casos de encomiendas y 19 de venta mayorista, con capturas y PDF). No reemplaza la impresión real desde Chrome.
 
 ### 16.1 Armado automático y reglas (autopruebas)
 
@@ -310,6 +310,8 @@ Verificado el 2026-12-04 con Chromium sin interfaz (`tools/pruebas/`: 243 autopr
 - [x] Para varias combinaciones y clientes: la suma de las cajas de los pallets es igual a la cargada y cada pallet cumple las reglas de máximo y de mezcla.
 - [x] Se rechazan decimales, texto, negativos, notación científica y espacios internos; sin cajas o con ceros no genera; sin cliente no arma.
 - [x] 99 pallets exactos sí; 100 o más no.
+- [x] Límite de viaje: con 3 pallets no hay advertencia; con 4 o más hay una advertencia que indica los viajes necesarios (2 para 4 pallets, 3 para 7) y el envío se puede generar; con errores no hay advertencia.
+- [x] Film de TA-TA SA y HENDERSON: 42 por pallet.
 - [x] Fecha: `2026-11-26` se imprime `26 | 11 | 26`; `2027-03-05` como `05 | 03 | 27`; rechaza vacía, 30 de febrero, mes 13, formato con barras, años fuera de 2000–2099; respeta años bisiestos.
 - [x] TIPO: un modelo = su nombre; dos modelos = una línea por modelo con cantidad. Nombre impreso en mayúsculas (`TA-TA SA`, `DISCO`, manual con ñ y tildes); BLANCO y VERDE en mayúsculas.
 - [x] Envío completo: una hoja por pallet, numeración 1 a N, misma fecha y cliente; sin cliente, manual sin nombre o sin fecha no generan.
@@ -333,6 +335,7 @@ Verificado el 2026-12-04 con Chromium sin interfaz (`tools/pruebas/`: 243 autopr
 - [x] Cinco campos de cajas (uno por modelo); la lista de pallets armados se actualiza al escribir, con el contenido de cada pallet.
 - [x] El resumen muestra pallets, cajas y hojas; los máximos del cliente se ven sobre los campos.
 - [x] «Cargá al menos una caja», «Elegí el cliente» y «Escribí el nombre» se ven en rojo solo después de tocar «Generar carteles»; un valor no numérico se marca en rojo enseguida.
+- [x] La advertencia de más de 3 pallets se ve en el resumen (ámbar, no rojo) y junto a la vista previa, y no bloquea Generar ni Imprimir (casos de 4 y 9 pallets).
 - [x] Cambiar un dato después de generar actualiza la vista previa.
 - [x] El cubo gira hacia la izquierda al entrar y en sentido contrario al volver; el botón se bloquea durante el giro.
 - [x] Con movimiento reducido el cambio es instantáneo.
@@ -345,7 +348,7 @@ Verificado el 2026-12-04 con Chromium sin interfaz (`tools/pruebas/`: 243 autopr
 ### 16.4 Pendiente
 
 - [ ] **Impresión real desde Chrome** de al menos 1 y 3 pallets: márgenes, escala 100 %, sin hojas extra, grosor de líneas y legibilidad desde lejos.
-- [ ] Confirmar con el usuario las decisiones del desarrollador de la sección 15.11 (límite de film 42, mezcla de films, cliente manual, 99 pallets, forma de repartir, tamaños de las filas).
+- [ ] Confirmar con el usuario las decisiones del desarrollador de la sección 15.11 (film de DISCO y DEVOTO, mezcla de films, cliente manual, 99 pallets, forma de repartir, tamaños de las filas).
 - [ ] Probar el modo completo en el Apps Script publicado (después de copiar los archivos y desplegar una versión nueva).
 
 ## 10. Criterio de aprobación

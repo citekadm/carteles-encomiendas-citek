@@ -168,6 +168,16 @@
   "paginas": 9
  },
  {
+  "id": "m19_disco_mas_de_3_pallets_advierte",
+  "cli": "disco",
+  "fecha": "2026-11-26",
+  "cajas": {
+   "b": "336"
+  },
+  "pallets": 4,
+  "paginas": 4
+ },
+ {
   "id": "m12_mal_sin_fecha",
   "cli": "disco",
   "fecha": "",

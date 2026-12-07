@@ -42,9 +42,9 @@ Pedido del usuario: el estilo claro no le gusta; usar la estética de `docs/refe
 Pedido del usuario: un subapartado aparte para **ventas por mayor**, con el formato de la muestra de Devoto, clientes DISCO, DEVOTO, TA-TA SA, HENDERSON y manual, modelos de caja con límites por pallet, bulto = pallet, una hoja A4 vertical por bulto, fecha grande y cambio de modo con un giro de cubo hacia la izquierda (dejando solo la vista previa y los botones Generar, Imprimir y Nuevo). Todo el detalle, lo aprobado y lo que son decisiones del desarrollador está en la especificación 15.11; las pruebas, en la sección 16 del plan.
 
 - **No se tocó** `Code.gs`, `Hoja2` ni el modo de encomiendas (los 12 casos anteriores dan lo mismo). El modo nuevo no lee ni escribe en ninguna hoja.
-- Límites, clientes y modelos: un único objeto `CFG_MAY` en `gas/JavaScript.html`. Reglas puras en `Mayorista`; `Mayorista.armar` arma los pallets solos a partir de las cajas totales por modelo (aclaración del usuario: la idea principal es cargar cantidades y que los paquetes se armen y reparta solo). 143 autopruebas nuevas (243 en total). Aclaración posterior del usuario: HENDERSON puede juntar cajas y film en un pallet si son hasta 24 de cajas y 18 de film (`mixto` en `CFG_MAY`); el resto de los clientes no mezcla cajas con film.
-- Las herramientas de prueba suman `tools/pruebas/casos_mayorista.json` (18 casos: 15 válidos y 3 que no deben generar nada); `ejecutar_pruebas.mjs` y `verificar_pdf.py` los ejecutan después de los de encomiendas.
-- **Pendiente de confirmar por el usuario:** los puntos de «Decisiones del desarrollador» de 15.11 (sobre todo el límite de film de 42 para TA-TA SA y HENDERSON, la mezcla de films, la regla del cliente manual y la forma de repartir: llenar hasta el máximo y dejar el resto en el último pallet).
+- Límites, clientes y modelos: un único objeto `CFG_MAY` en `gas/JavaScript.html`. Reglas puras en `Mayorista`; `Mayorista.armar` arma los pallets solos a partir de las cajas totales por modelo (aclaración del usuario: la idea principal es cargar cantidades y que los paquetes se armen y reparta solo). 151 autopruebas nuevas (251 en total). Más aclaraciones del usuario: un viaje lleva 3 pallets (si el envío tiene más, solo advertencia: `palletsPorViaje` en `CFG_MAY`) y el film máximo es 42 por pallet (de fábrica) para TA-TA SA, HENDERSON y manual. Aclaración posterior del usuario: HENDERSON puede juntar cajas y film en un pallet si son hasta 24 de cajas y 18 de film (`mixto` en `CFG_MAY`); el resto de los clientes no mezcla cajas con film.
+- Las herramientas de prueba suman `tools/pruebas/casos_mayorista.json` (19 casos: 16 válidos y 3 que no deben generar nada); `ejecutar_pruebas.mjs` y `verificar_pdf.py` los ejecutan después de los de encomiendas.
+- **Pendiente de confirmar por el usuario:** los puntos de «Decisiones del desarrollador» de 15.11 (sobre todo si el film de DISCO y DEVOTO sigue en 18 o pasa a 42, la mezcla de films, la regla del cliente manual y la forma de repartir: llenar hasta el máximo y dejar el resto en el último pallet).
 
 ## 4. Producto vigente en pocas líneas
 
@@ -56,7 +56,7 @@ Pedido del usuario: un subapartado aparte para **ventas por mayor**, con el form
 
 ## 5. Decisiones del desarrollador que el usuario aún no confirmó
 
-- **Venta mayorista:** ver los puntos de la especificación 15.11 (límite de film 42, mezcla de films, cliente manual, 99 pallets, forma de repartir, fecha por defecto, TIPO sin «V B2», tamaños de las filas, giro de 0,7 s).
+- **Venta mayorista:** ver los puntos de la especificación 15.11 (film de DISCO y DEVOTO 18 o 42, mezcla de films, cliente manual, 99 pallets, forma de repartir, fecha por defecto, TIPO sin «V B2», tamaños de las filas, giro de 0,7 s).
 - FRÁGIL se aplica a todos los bultos del envío (no por bulto) y las franjas quedan a 6,35 mm del borde.
 - El logo del encabezado en rojo de marca (en lugar de blanco) por el fondo claro.
 - Intensidad de la marca de agua: 9 %. Hay que probarla en la impresora de la oficina y ajustarla si hace falta.

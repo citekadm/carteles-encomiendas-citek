@@ -454,6 +454,13 @@
     eq('armar acepta " 20 "', arm('disco', { b: ' 20 ' }).cajas, 20);
     eq('más de 99 pallets no genera', arm('disco', { b: 84 * 99 + 1 }).ok, false); eq('exactamente 99 pallets sí', arm('disco', { b: 84 * 99 }).porPallet.length, 99);
     eq('sin cliente no arma', arm('', { b: 5 }).ok, false);
+    // más de 3 pallets por viaje: advertencia, pero se puede continuar
+    function av(cli, cajas) { return Mayorista.validar({ cli: cli, nombre: '', fecha: '2026-11-26', cajas: cajas }); }
+    eq('3 pallets: sin advertencia', av('disco', { b: '252' }).avisos.length, 0); eq('3 pallets: se puede generar', av('disco', { b: '252' }).ok, true);
+    eq('4 pallets: una advertencia', av('disco', { b: '253' }).avisos.length, 1); eq('4 pallets: igual se puede generar', av('disco', { b: '253' }).ok, true);
+    eq('la advertencia indica 2 viajes', /2 viajes/.test(av('disco', { b: '253' }).avisos[0]), true); eq('7 pallets: 3 viajes', /3 viajes/.test(av('disco', { b: '505' }).avisos[0]), true);
+    eq('con errores no hay advertencia', av('disco', { b: 'x' }).avisos.length, 0);
+    eq('film de TA-TA SA y HENDERSON: 42 (de fábrica)', Mayorista.cliente('tata').tope.film + '/' + Mayorista.cliente('henderson').tope.film, '42/42');
     // fecha DD | MM | AA con dos dígitos
     var fe = Mayorista.validarFecha('2026-11-26'); eq('fecha ok', fe.ok, true); eq('fecha dd', fe.dd, '26'); eq('fecha mm', fe.mm, '11'); eq('fecha aa', fe.aa, '26');
     eq('fecha con ceros', Mayorista.validarFecha('2027-03-05').dd + '|' + Mayorista.validarFecha('2027-03-05').mm + '|' + Mayorista.validarFecha('2027-03-05').aa, '05|03|27');
@@ -708,7 +715,8 @@
   // No lee ni escribe en Hoja2: el cliente sale de una lista fija. Bulto = pallet; una hoja A4 vertical por pallet.
   // Todos los límites y reglas por cliente están en CFG_MAY: es el único lugar donde se cambian.
   var CFG_MAY = {
-    maxPallets: 99,
+    maxPallets: 99,        // tope técnico por envío: más que esto no se genera
+    palletsPorViaje: 3,    // capacidad de un viaje: si el envío tiene más pallets solo se advierte, se puede seguir
     // grupo 'caja' = cajas de 60x44 / 60x30; grupo 'film' = Film 500 / Film 350. nombre = etiqueta de pantalla; tipo = texto impreso.
     modelos: [
       { id: 'b',  nombre: '60x44 BLANCO', tipo: '60X44 BLANCO', grupo: 'caja' },
@@ -719,13 +727,13 @@
     ],
     // mezcla: false = un solo modelo por hoja; true = se pueden combinar modelos del mismo grupo (nunca cajas con film).
     // mixto (solo HENDERSON): un pallet puede llevar cajas Y film a la vez, pero solo si no pasa de esos topes (24 de cajas y 18 de film). Sin mixto, cajas y film nunca comparten pallet.
-    // tope: máximo de cajas por pallet y por grupo. provisional: el valor no está confirmado (de fábrica el film viene de a 42).
+    // tope: máximo de cajas por pallet y por grupo (film 42 = lo que viene cerrado de fábrica). provisional: el valor no está confirmado.
     clientes: [
       { id: 'disco',     nombre: 'DISCO',     mezcla: false, tope: { caja: 84,  film: 18 } },
       { id: 'devoto',    nombre: 'DEVOTO',    mezcla: false, tope: { caja: 84,  film: 18 } },
-      { id: 'tata',      nombre: 'TA-TA SA',  mezcla: false, tope: { caja: 100, film: 42 }, provisional: { film: true } },
-      { id: 'henderson', nombre: 'HENDERSON', mezcla: true,  tope: { caja: 100, film: 42 }, mixto: { caja: 24, film: 18 }, provisional: { film: true } },
-      { id: 'otro',      nombre: '',          mezcla: false, tope: { caja: 100, film: 42 }, provisional: { caja: true, film: true } } // ingreso manual
+      { id: 'tata',      nombre: 'TA-TA SA',  mezcla: false, tope: { caja: 100, film: 42 } },
+      { id: 'henderson', nombre: 'HENDERSON', mezcla: true,  tope: { caja: 100, film: 42 }, mixto: { caja: 24, film: 18 } },
+      { id: 'otro',      nombre: '',          mezcla: false, tope: { caja: 100, film: 42 }, provisional: { caja: true } } // ingreso manual (la regla de cajas del manual no está confirmada)
     ]
   };
   var MSG_VACIO = 'Cargá al menos una caja.', MSG_CLI = 'Elegí el cliente.', MSG_NOMBRE = 'Escribí el nombre del cliente.';
@@ -836,7 +844,10 @@
       var f = Mayorista.validarFecha(est.fecha); if (!f.ok) errores.push(f.mensaje);
       var a = Mayorista.armar(est.cli, est.cajas);
       a.errores.forEach(function (m) { errores.push(m); });
-      return { ok: !errores.length && a.ok, errores: errores, porPallet: a.porPallet, fecha: f, cajas: a.cajas };
+      // Más pallets de los que entran en un viaje: solo advertencia, no bloquea.
+      var avisos = [], n = a.porPallet.length;
+      if (a.ok && n > CFG_MAY.palletsPorViaje) avisos.push('Este envío tiene ' + n + ' pallets y por viaje entran ' + CFG_MAY.palletsPorViaje + ': hacen falta ' + Math.ceil(n / CFG_MAY.palletsPorViaje) + ' viajes.');
+      return { ok: !errores.length && a.ok, errores: errores, avisos: avisos, porPallet: a.porPallet, fecha: f, cajas: a.cajas };
     },
     // Un descriptor por pallet (= una hoja): numeración correlativa 1 a N; la fecha y el cliente se repiten.
     descriptores: function (est, v) {
@@ -902,7 +913,9 @@
     $('vista').appendChild($('impresion').firstChild.cloneNode(true));
     $('prev-info').textContent = 'Hoja 1 de ' + lista.length + ' · ' + lista.length + (lista.length > 1 ? ' pallets' : ' pallet');
     escalarVista();
-    if (fallos.length) $('avisos').textContent = 'Atención: en ' + fallos.join(' y en ') + ' el texto no entra ni con el tamaño mínimo. Revisá el nombre del cliente.';
+    var msgs = v.avisos.slice(); // advertencias que no bloquean (más pallets que los de un viaje)
+    if (fallos.length) msgs.push('Atención: en ' + fallos.join(' y en ') + ' el texto no entra ni con el tamaño mínimo. Revisá el nombre del cliente.');
+    if (msgs.length) $('avisos').textContent = msgs.join(' ');
   }
 
   // Estado temporal de venta mayorista (solo en memoria; nunca se guarda).
@@ -952,6 +965,7 @@
     $('s-m-hojas').textContent = v.ok ? n : '–';
     $('s-m-cajas').textContent = v.cajas ? v.cajas : '–';
     $('m-resumen').classList.toggle('error', !v.ok && (estMay.intentado || hayMal));
+    $('m-viaje').textContent = v.avisos.join(' ');
     $('m-resumen-txt').textContent = v.ok
       ? 'Se arman ' + n + (n === 1 ? ' pallet' : ' pallets') + ' con ' + v.cajas + (v.cajas === 1 ? ' caja' : ' cajas') + ' · una hoja A4 vertical por pallet.'
       : v.errores.slice(0, 4).join('\n');
