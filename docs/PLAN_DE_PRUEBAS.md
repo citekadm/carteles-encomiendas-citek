@@ -293,6 +293,64 @@ Verificado el 2026-11-25 con Chromium sin interfaz (11 casos, 100 autopruebas, s
 - [x] Alta de clientes, PNG, FRÁGIL y sugerencias del buscador siguen funcionando.
 - [ ] Revisar las secciones 6 y 7 con el cartel único: ya no existe el formato clásico, y los ítems que lo mencionan quedan como referencia histórica.
 
+## 16. Venta mayorista (especificación 15.11)
+
+Verificado el 2026-12-04 con Chromium sin interfaz (`tools/pruebas/`: 251 autopruebas, 12 casos de encomiendas y 19 de venta mayorista, con capturas y PDF). No reemplaza la impresión real desde Chrome.
+
+### 16.1 Armado automático y reglas (autopruebas)
+
+- [x] DISCO y DEVOTO: 84 en un pallet; 85 = 84 + 1; 200 = 84 + 84 + 32; film 46 = 18 + 18 + 10.
+- [x] DISCO y DEVOTO no mezclan modelos: 40 blancas y 44 verdes = dos pallets; blancas y verdes de 100 cada una = 84 + 16 y 84 + 16; film 500 y film 350 en pallets separados.
+- [x] TA-TA SA: 437 verdes = 5 pallets, el último con 37; film 43 = 42 + 1 (provisional).
+- [x] HENDERSON: 70 + 30 en un solo pallet; 140 y 60 = 100 y 40 + 60; 150 y 60 = 100, 50 + 50 y 10; tres modelos 40 + 30 + 30 en uno.
+- [x] HENDERSON junta Film 500 y Film 350 hasta 42 (20 + 22; con 20 + 23 sobra 1 en otro pallet).
+- [x] HENDERSON junta cajas y film solo con hasta 24 de cajas y 18 de film: 24 + 18 en un pallet; 25 + 10 y 20 + 19 en pallets separados; 124 y 10 = 100 y 24 + 10; 130 y 10 = 100, 30 y 10; 10 de cajas y 60 de film = 10 + 18 y 42; cinco modelos juntos (5 + 5 + 5 + 9 + 9) en un pallet; 24 cajas de tres modelos con 18 de film.
+- [x] DISCO, DEVOTO, TA-TA SA y manual nunca juntan cajas con film (10 y 5 = dos pallets) y rechazan un pallet mixto.
+- [x] Cliente manual: 120 = 100 + 20; no mezcla modelos.
+- [x] Para varias combinaciones y clientes: la suma de las cajas de los pallets es igual a la cargada y cada pallet cumple las reglas de máximo y de mezcla.
+- [x] Se rechazan decimales, texto, negativos, notación científica y espacios internos; sin cajas o con ceros no genera; sin cliente no arma.
+- [x] 99 pallets exactos sí; 100 o más no.
+- [x] Límite de viaje: con 3 pallets no hay advertencia; con 4 o más hay una advertencia que indica los viajes necesarios (2 para 4 pallets, 3 para 7) y el envío se puede generar; con errores no hay advertencia.
+- [x] Film de TA-TA SA y HENDERSON: 42 por pallet.
+- [x] Fecha: `2026-11-26` se imprime `26 | 11 | 26`; `2027-03-05` como `05 | 03 | 27`; rechaza vacía, 30 de febrero, mes 13, formato con barras, años fuera de 2000–2099; respeta años bisiestos.
+- [x] TIPO: un modelo = su nombre; dos modelos = una línea por modelo con cantidad. Nombre impreso en mayúsculas (`TA-TA SA`, `DISCO`, manual con ñ y tildes); BLANCO y VERDE en mayúsculas.
+- [x] Envío completo: una hoja por pallet, numeración 1 a N, misma fecha y cliente; sin cliente, manual sin nombre o sin fecha no generan.
+
+### 16.2 Cartel y hoja
+
+- [x] Orden de las filas: nombre, CAJAS EN EL PALLET, TIPO, FECHA DE ENTREGA, BULTOS; grilla de líneas negras finas como la muestra de Devoto (revisado con capturas).
+- [x] La fila de cajas muestra el total del pallet (por ejemplo 100, o 40 + 60 en el pallet 2 de 140 y 60).
+- [x] Fecha en tres celdas `DD | MM | AA`; bultos como `n | DE | N`.
+- [x] Mezcla (HENDERSON): de dos a cinco líneas en TIPO (caso extremo: 5 modelos en un pallet), sin desborde y legibles.
+- [x] Nombre manual largo (42 caracteres) en dos líneas sin recortarse.
+- [x] Sin remitente, sin marca de agua, sin FACTURA EN CAJA y sin condición especial.
+- [x] Sin desbordes en ninguno de los 15 casos válidos (revisión de cada texto contra su celda en modo impresión).
+- [x] 1, 2, 3, 5 y 9 pallets: 1, 2, 3, 5 y 9 páginas A4 vertical (210 × 297 mm), sin hojas extra y sin línea de corte central (caso de 5 modelos de caja: 9 pallets).
+- [x] Los 3 casos inválidos (sin fecha, más de 99 pallets con 9000 cajas, sin cajas) no generan hojas; los antes inválidos (85 en Disco, dos modelos en Devoto, cajas con film en Henderson) ahora se reparten solos.
+
+### 16.3 Interfaz
+
+- [x] Lista con DISCO, DEVOTO, TA-TA SA, HENDERSON y OTRO (manual); OTRO muestra el campo del nombre.
+- [x] Selector de fecha grande; por defecto la fecha de hoy.
+- [x] Cinco campos de cajas (uno por modelo); la lista de pallets armados se actualiza al escribir, con el contenido de cada pallet.
+- [x] El resumen muestra pallets, cajas y hojas; los máximos del cliente se ven sobre los campos.
+- [x] «Cargá al menos una caja», «Elegí el cliente» y «Escribí el nombre» se ven en rojo solo después de tocar «Generar carteles»; un valor no numérico se marca en rojo enseguida.
+- [x] La advertencia de más de 3 pallets se ve en el resumen (ámbar, no rojo) y junto a la vista previa, y no bloquea Generar ni Imprimir (casos de 4 y 9 pallets).
+- [x] Cambiar un dato después de generar actualiza la vista previa.
+- [x] El cubo gira hacia la izquierda al entrar y en sentido contrario al volver; el botón se bloquea durante el giro.
+- [x] Con movimiento reducido el cambio es instantáneo.
+- [x] En este modo se ocultan «Generar PNG», FRÁGIL, «Recargar clientes» y el estado de clientes; quedan Generar, Imprimir y Nuevo.
+- [x] «Nuevo envío» limpia solo el modo actual.
+- [x] Encomiendas no cambió: los 12 casos anteriores dan las mismas hojas, carteles y tamaños, sin desbordes.
+- [ ] Revisar el aspecto del cubo y de la pantalla en las PC de la oficina (resoluciones y navegador reales).
+- [ ] Probar el selector de fecha en Chrome real (formato dd/mm/aaaa del sistema) y con el teclado.
+
+### 16.4 Pendiente
+
+- [ ] **Impresión real desde Chrome** de al menos 1 y 3 pallets: márgenes, escala 100 %, sin hojas extra, grosor de líneas y legibilidad desde lejos.
+- [ ] Confirmar con el usuario las decisiones del desarrollador de la sección 15.11 (film de DISCO y DEVOTO, mezcla de films, cliente manual, 99 pallets, forma de repartir, tamaños de las filas).
+- [ ] Probar el modo completo en el Apps Script publicado (después de copiar los archivos y desplegar una versión nueva).
+
 ## 10. Criterio de aprobación
 
 La versión solo se acepta cuando todos los puntos críticos están verificados, especialmente:

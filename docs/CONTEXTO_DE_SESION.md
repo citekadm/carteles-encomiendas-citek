@@ -1,7 +1,7 @@
 # Contexto de sesión y próximos pasos
 
 **Proyecto:** Carteles de encomiendas — Citek  
-**Última actualización:** 2026-11-26 (estética oscura con toasts y slider de cajas por bulto).  
+**Última actualización:** 2026-12-04 (modo de venta mayorista en la rama `venta-mayorista`).  
 **Para qué sirve este documento:** que otra sesión (con Claude u otra persona) retome el trabajo sin repetir preguntas ni perder decisiones.
 
 ## 1. Cómo retomar
@@ -19,6 +19,7 @@ Repositorio: `citekadm/carteles-encomiendas-citek`.
 - **`main`** tiene integrado el trabajo hasta `ajustes-detalles-4` (PR #11): alta de clientes, formato E, FRÁGIL, ajustes del cartel, estética oscura violeta, logo blanco, cajas por bulto con dial, franja superior a todo el ancho y nueva disposición.
 - **`logo-marca-de-agua`**: logo como marca de agua con selector (opciones «remitente» y «cartel»). **No está integrada en `main`.**
 - **`formato-unico-neumorfico`**: la rama más reciente; incluye a `logo-marca-de-agua` y los cambios del 2026-11-25 (sección 3). Para integrar todo basta un pull request de esta rama contra `main`.
+- **`venta-mayorista`** (2026-12-04): sale de `main` (que ya incluye el PR #13, estética oscura con toasts) y agrega el modo de venta mayorista (sección 3 ter). **No está integrada en `main`;** hace falta un pull request.
 - Existen además `citekadm-patch-1` y `citekadm-patch-2`, ediciones hechas por el usuario desde la web que **no se revisaron**.
 - El Apps Script publicado **no** tiene los cambios más nuevos: hay que copiar los archivos de `gas/` y desplegar una versión nueva (puede pedir reautorizar).
 
@@ -36,6 +37,15 @@ Pedido del usuario y resultado:
 
 Pedido del usuario: el estilo claro no le gusta; usar la estética de `docs/referencias/Referencia_estetica_oscura_premium.jpeg`. Resultado (detalle en especificación 15.10): tema oscuro con relieve y brillo; el knob se reemplazó por un **slider 1-2-3 con marcas numeradas**; **FRÁGIL, factura y condición especial pasaron de interruptores a toasts** seleccionables (activo = tarjeta clara con tilde; inactivo = tarjeta oscura). Solo cambió la interfaz de pantalla: cartel, reglas e impresión intactos (12 casos y 100 autopruebas sin fallos). Las pruebas usan ahora `.marca-n[data-v=…]` en lugar del dial.
 
+## 3 ter. Cambio del 2026-12-04 (rama `venta-mayorista`)
+
+Pedido del usuario: un subapartado aparte para **ventas por mayor**, con el formato de la muestra de Devoto, clientes DISCO, DEVOTO, TA-TA SA, HENDERSON y manual, modelos de caja con límites por pallet, bulto = pallet, una hoja A4 vertical por bulto, fecha grande y cambio de modo con un giro de cubo hacia la izquierda (dejando solo la vista previa y los botones Generar, Imprimir y Nuevo). Todo el detalle, lo aprobado y lo que son decisiones del desarrollador está en la especificación 15.11; las pruebas, en la sección 16 del plan.
+
+- **No se tocó** `Code.gs`, `Hoja2` ni el modo de encomiendas (los 12 casos anteriores dan lo mismo). El modo nuevo no lee ni escribe en ninguna hoja.
+- Límites, clientes y modelos: un único objeto `CFG_MAY` en `gas/JavaScript.html`. Reglas puras en `Mayorista`; `Mayorista.armar` arma los pallets solos a partir de las cajas totales por modelo (aclaración del usuario: la idea principal es cargar cantidades y que los paquetes se armen y reparta solo). 151 autopruebas nuevas (251 en total). Más aclaraciones del usuario: un viaje lleva 3 pallets (si el envío tiene más, solo advertencia: `palletsPorViaje` en `CFG_MAY`) y el film máximo es 42 por pallet (de fábrica) para TA-TA SA, HENDERSON y manual. Aclaración posterior del usuario: HENDERSON puede juntar cajas y film en un pallet si son hasta 24 de cajas y 18 de film (`mixto` en `CFG_MAY`); el resto de los clientes no mezcla cajas con film.
+- Las herramientas de prueba suman `tools/pruebas/casos_mayorista.json` (19 casos: 16 válidos y 3 que no deben generar nada); `ejecutar_pruebas.mjs` y `verificar_pdf.py` los ejecutan después de los de encomiendas.
+- **Pendiente de confirmar por el usuario:** los puntos de «Decisiones del desarrollador» de 15.11 (sobre todo si el film de DISCO y DEVOTO sigue en 18 o pasa a 42, la mezcla de films, la regla del cliente manual y la forma de repartir: llenar hasta el máximo y dejar el resto en el último pallet).
+
 ## 4. Producto vigente en pocas líneas
 
 - **Pantalla (tres columnas):** cliente (con condición especial y «+ Nuevo cliente»); envío (cantidad de cajas con − / +, cajas por bulto con slider, toasts de FRÁGIL, factura y condición) y resumen; acciones y vista previa (siempre visible, escalada al ancho de su tarjeta, tope 360 px).
@@ -46,6 +56,7 @@ Pedido del usuario: el estilo claro no le gusta; usar la estética de `docs/refe
 
 ## 5. Decisiones del desarrollador que el usuario aún no confirmó
 
+- **Venta mayorista:** ver los puntos de la especificación 15.11 (film de DISCO y DEVOTO 18 o 42, mezcla de films, cliente manual, 99 pallets, forma de repartir, fecha por defecto, TIPO sin «V B2», tamaños de las filas, giro de 0,7 s).
 - FRÁGIL se aplica a todos los bultos del envío (no por bulto) y las franjas quedan a 6,35 mm del borde.
 - El logo del encabezado en rojo de marca (en lugar de blanco) por el fondo claro.
 - Intensidad de la marca de agua: 9 %. Hay que probarla en la impresora de la oficina y ajustarla si hace falta.
@@ -61,7 +72,8 @@ Pedido del usuario: el estilo claro no le gusta; usar la estética de `docs/refe
 - Pruebas de acceso y publicación del Apps Script (sección 9 del plan de pruebas).
 - Guía final de entrega (instalación, autorización, publicación y actualización de versiones).
 - Probar con la hoja `Hoja2` real, incluido el alta de clientes y la columna de condiciones especiales (en una copia primero).
-- Integrar la rama `formato-unico-neumorfico` en `main` y desplegar una versión nueva del Apps Script.
+- Integrar la rama `venta-mayorista` en `main` (la de `formato-unico-neumorfico` ya está dentro de `main`) y desplegar una versión nueva del Apps Script.
+- Impresión real desde Chrome de las hojas de venta mayorista (plan de pruebas 16.4).
 - Revisar `citekadm-patch-1` y `citekadm-patch-2`.
 
 ## 7. Cómo probar
@@ -89,6 +101,7 @@ python3 verificar_pdf.py         # compara páginas y orientación (requiere: pi
 | `gas/Code.gs` | `doGet`, `cargarClientes` (lectura de `Hoja2`) y `agregarCliente` (única escritura, con bloqueo). |
 | `gas/Index.html` | Estructura de la interfaz; logo del encabezado incrustado en base64; `<style id="pagina">` para la hoja apaisada. |
 | `gas/Styles.html` | Interfaz oscura (variables en `:root`), toasts y slider, cartel en recuadros, marca de agua, franjas FRÁGIL y reglas de impresión. |
+| `gas/JavaScript.html` (venta mayorista) | `CFG_MAY`, `Mayorista` (reglas puras), `crearHojaM`, `ajustarM`, `medirM`, `renderMayorista`, `armar`, `estMay`, `construirCajasM`, `resumenM`, `generarMay` e `irModo` (giro del cubo). |
 | `gas/JavaScript.html` | `Reglas` (lógica pura con `autopruebas()`), cartel (`crearCartelE`, `marca`, `entra`, `fijarTam`, `ajustarE`, `medirE`, `crearHojaFragil`), `renderCarteles`, `escalarVista`, slider (`pintarPorBulto`, `elegirPorBulto`), PNG, alta de clientes y eventos. |
 
 ## 9. Notas de trabajo

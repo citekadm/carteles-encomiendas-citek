@@ -1,7 +1,7 @@
 # Arquitectura prevista y plan de desarrollo
 
 **Proyecto:** Carteles de encomiendas — Citek  
-**Estado:** aplicación implementada (cartel en recuadros con logo de fondo, FRÁGIL, cajas por bulto, alta de clientes); en pruebas, pendiente la impresión real desde Chrome.
+**Estado:** aplicación implementada (cartel en recuadros con logo de fondo, FRÁGIL, cajas por bulto, alta de clientes y modo de venta mayorista); en pruebas, pendiente la impresión real desde Chrome.
 
 ## 1. Principios técnicos
 
@@ -77,6 +77,12 @@ Responsabilidad de servidor:
 - Alta de clientes nuevos y autocompletado en los campos de razón social y fantasía.
 
 La distribución final de funciones podrá detallarse durante el diseño técnico, pero debe conservar esta separación conceptual.
+
+**Venta mayorista (especificación 15.11):** vive en los mismos tres archivos y no usa `Code.gs` ni `Hoja2`.
+
+- `Index.html`: las dos columnas de encomiendas pasan a ser una «cara» (`#cara-enc`) de un cubo (`#cubo`); la otra cara (`#cara-may`) es la de venta mayorista. La vista previa y los botones están fuera del cubo y se comparten.
+- `Styles.html`: animación del cubo (`.cubo`, `.gira`, keyframes `sale-*` / `entra-*`), controles del modo y cartel `.cartel-m` sobre `.hoja.hoja-m` (A4 vertical, una hoja por pallet).
+- `JavaScript.html`: `CFG_MAY` (clientes, modelos y límites: único lugar para cambiarlos), `Mayorista` (reglas puras y armado automático de pallets con `armar`, cubiertos por `autopruebas()`), `crearHojaM` / `ajustarM` / `medirM` / `renderMayorista` (cartel; reutiliza `fijarTam` y `aplicarE` del ajuste de texto), `estMay` (estado temporal en memoria) e `irModo` (giro del cubo). Las acciones Generar, Imprimir y Nuevo envío despachan según `modo`.
 
 ## 4. Reglas de negocio que deben centralizarse
 

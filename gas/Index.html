@@ -17,10 +17,13 @@
       <div class="top-r">
         <div id="estado" class="estado">Iniciando…</div>
         <button id="b-recargar" class="btn sm">Recargar clientes</button>
+        <button id="b-modo" class="btn sm modo" type="button"><span id="b-modo-txt">Venta mayorista</span><span class="flecha" id="b-modo-flecha" aria-hidden="true">→</span></button>
       </div>
     </header>
 
     <main class="grid">
+      <div class="cubo" id="cubo">
+      <div class="cara cara-enc" id="cara-enc">
       <div class="col">
         <section class="card">
           <h2>Cliente</h2>
@@ -80,6 +83,48 @@
         </section>
         <div id="avisos" class="avisos"></div>
         <p class="aviso">Al imprimir elegí papel A4, escala 100 %, márgenes «Ninguno», activá «Gráficos de fondo» y desactivá «Encabezados y pies de página».</p>
+      </div>
+
+      </div>
+
+      <div class="cara cara-may" id="cara-may" hidden>
+        <div class="col">
+          <section class="card">
+            <h2>Venta mayorista · Cliente</h2>
+            <label class="f" id="l-m-cli">Cliente</label>
+            <div class="opc-grid" id="m-clientes" role="radiogroup" aria-labelledby="l-m-cli"></div>
+            <div id="m-otro" hidden><label class="f" for="m-nombre">Nombre del cliente</label><input type="text" id="m-nombre" autocomplete="off" maxlength="40"></div>
+          </section>
+          <section class="card">
+            <h2>Fecha de entrega</h2>
+            <label class="f" for="m-fecha">Elegí el día</label>
+            <input type="date" id="m-fecha" class="fecha-grande" min="2000-01-01" max="2099-12-31">
+          </section>
+        </div>
+        <div class="col2">
+          <section class="card">
+            <h2>Cajas a enviar</h2>
+            <p id="m-nota" class="nota"></p>
+            <div class="pal-campos cajas-m" id="m-cajas"></div>
+          </section>
+          <section class="card" id="m-resumen">
+            <h2>Resumen</h2>
+            <div class="stats">
+              <div class="stat"><b id="s-m-pallets">–</b><span>pallets</span></div>
+              <div class="stat"><b id="s-m-cajas">–</b><span>cajas</span></div>
+              <div class="stat"><b id="s-m-hojas">–</b><span>hojas A4</span></div>
+            </div>
+            <p id="m-resumen-txt"></p>
+            <p id="m-viaje" class="m-viaje" role="status"></p>
+          </section>
+          <section class="card">
+            <h2>Pallets armados</h2>
+            <p class="nota">Se arman solos: cada pallet se llena hasta el máximo del cliente y el último lleva el resto.</p>
+            <div id="m-lista" class="m-lista"></div>
+          </section>
+          <p class="aviso">Cada pallet es una hoja A4 vertical. Al imprimir elegí papel A4, escala 100 %, márgenes «Ninguno» y desactivá «Encabezados y pies de página».</p>
+        </div>
+      </div>
       </div>
 
       <div class="col3">
