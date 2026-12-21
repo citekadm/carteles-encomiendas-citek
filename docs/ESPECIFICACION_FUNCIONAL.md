@@ -534,3 +534,9 @@ Pedido del usuario: un subapartado aparte para generar carteles de **ventas por 
 - **Modelo nuevo `Linerless`** (rollos de etiquetas linerless), con su propio campo de cajas en el espacio libre de «Cajas a enviar». Máximo **40 cajas por pallet para todos los clientes** (`tope.liner` en `CFG_MAY`). Se imprime como `LINERLESS` en la fila TIPO.
 - **Nunca comparte pallet** con cajas de etiquetas ni con film, tampoco en HENDERSON (el pallet mixto de 24 + 18 no incluye linerless). Se arma al final, después de cajas y film. Pendiente de confirmar: si HENDERSON puede juntar linerless con otros modelos.
 - **«Cajas por pallet (opcional)»**: campo extra, vacío = armado automático de siempre. Si se escribe un entero de 1 a 999, ese valor reemplaza el máximo de todos los modelos del envío y se desactiva el pallet mixto de HENDERSON. Un valor inválido bloquea la generación. «Nuevo envío» lo vacía.
+
+### 15.13 Sumar pedidos de DISCO y DEVOTO (2026-12-21)
+
+- Opción **«Sumar pedidos DISCO + DEVOTO»**, debajo de la elección de cliente. Solo vale para estos dos clientes. Apagada por defecto: cada pedido es individual, como siempre. «Nuevo envío» la apaga.
+- Encendida: se oculta la elección de cliente y aparecen dos pedidos, **Pedido DISCO** y **Pedido DEVOTO**, cada uno con sus cinco modelos. Cada pedido arma sus pallets con sus reglas (84 / 18 / 40) y los pallets de ambos se **numeran seguidos y suman un solo total**: 3 pallets de DISCO y 2 de DEVOTO = hojas `1 DE 5` a `5 DE 5` (DISCO primero, DEVOTO después), cada una con el nombre de su cliente.
+- Puede cargarse solo uno de los dos pedidos. Fecha y «Cajas por pallet (opcional)» valen para ambos. El resumen muestra el total y el desglose (`DISCO 3 + DEVOTO 2`). La advertencia de viaje (3 pallets por viaje) se calcula sobre el total. Límite de 99 pallets sobre el total.

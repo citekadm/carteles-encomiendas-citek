@@ -371,3 +371,10 @@ Registrar para cada prueba: fecha, resultado, navegador, observaciones y evidenc
 - [ ] Casos m20 a m23 de `casos_mayorista.json` sin desbordes y con las hojas esperadas.
 - [ ] Revisar en pantalla que el campo Linerless entra en el lugar libre y que la nota de máximos muestra «40 de linerless» (o el valor manual).
 - [ ] Imprimir un pallet de LINERLESS desde Chrome y revisar que «LINERLESS» entra en la fila TIPO.
+
+## 18. Sumar pedidos DISCO + DEVOTO (especificación 15.13)
+
+- [ ] Autopruebas: 252 + 168 cajas blancas = 3 + 2 = 5 pallets, numeración `1/5` a `5/5`, clientes DISCO ×3 y DEVOTO ×2; solo uno de los pedidos; sin cajas, valor inválido y pallet manual; sin sumar se ignora el pedido de DEVOTO.
+- [ ] Casos m24 a m26 de `casos_mayorista.json` sin desbordes y con las hojas esperadas.
+- [ ] En pantalla: al activar la opción desaparece la lista de clientes y aparecen los dos pedidos; al apagarla vuelve todo como antes; «Nuevo envío» la apaga.
+- [ ] Imprimir un envío sumado y revisar que cada hoja lleve su cliente y `n DE total`.

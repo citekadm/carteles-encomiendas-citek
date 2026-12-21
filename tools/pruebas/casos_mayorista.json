@@ -247,5 +247,41 @@
   "porPallet": "abc",
   "pallets": 0,
   "paginas": 0
+ },
+ {
+  "id": "m24_sumar_disco_3_devoto_2",
+  "cli": "",
+  "sumar": true,
+  "fecha": "2026-11-26",
+  "cajas": {
+   "b": "252"
+  },
+  "cajasD": {
+   "b": "168"
+  },
+  "pallets": 5,
+  "paginas": 5
+ },
+ {
+  "id": "m25_sumar_solo_devoto",
+  "cli": "",
+  "sumar": true,
+  "fecha": "2026-11-26",
+  "cajas": {},
+  "cajasD": {
+   "v": "10"
+  },
+  "pallets": 1,
+  "paginas": 1
+ },
+ {
+  "id": "m26_mal_sumar_sin_cajas",
+  "cli": "",
+  "sumar": true,
+  "fecha": "2026-11-26",
+  "cajas": {},
+  "cajasD": {},
+  "pallets": 0,
+  "paginas": 0
  }
 ]
