@@ -12,9 +12,15 @@ var ENCABEZADOS = ['Cuenta', 'Razon Social', 'Nombre fantasia', 'Direccion', 'Te
 var CLAVES = ['cuenta', 'razonSocial', 'fantasia', 'direccion', 'telefono', 'departamento', 'condicion'];
 var MAX_CAMPO = 300; // largo máximo por campo al agregar un cliente
 
+// Ícono de la pestaña: archivo público de Google Drive (logo de Citek). Se puede cambiar sin tocar el código
+// definiendo la propiedad de script FAVICON_URL; si el ícono no carga, el navegador muestra el de Apps Script.
+var FAVICON_ID = '1c3NPPPNNjrntTqqlwdZ2eA9bbmYc5vK0';
+
 function doGet() {
+  var url = PropertiesService.getScriptProperties().getProperty('FAVICON_URL') || ('https://lh3.googleusercontent.com/d/' + FAVICON_ID);
   return HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle('Carteles de encomiendas — Citek')
+    .setFaviconUrl(url)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
