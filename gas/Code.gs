@@ -12,16 +12,31 @@ var ENCABEZADOS = ['Cuenta', 'Razon Social', 'Nombre fantasia', 'Direccion', 'Te
 var CLAVES = ['cuenta', 'razonSocial', 'fantasia', 'direccion', 'telefono', 'departamento', 'condicion'];
 var MAX_CAMPO = 300; // largo máximo por campo al agregar un cliente
 
-// Ícono de la pestaña: archivo público de Google Drive (logo de Citek). Se puede cambiar sin tocar el código
-// definiendo la propiedad de script FAVICON_URL; si el ícono no carga, el navegador muestra el de Apps Script.
+// Ícono de la pestaña: archivo público de Google Drive (logo de Citek). Apps Script solo acepta direcciones que reconoce como imagen
+// (por ejemplo, que terminen en .png), así que se prueban varias formas del mismo enlace y se usa la primera que acepte.
+// Con la propiedad de script FAVICON_URL se puede indicar otra dirección (por ejemplo, una que termine en .png).
+// Si ninguna funciona, la página carga igual, con el ícono por defecto.
 var FAVICON_ID = '1c3NPPPNNjrntTqqlwdZ2eA9bbmYc5vK0';
 
+function iconosPosibles_() {
+  var propia = PropertiesService.getScriptProperties().getProperty('FAVICON_URL');
+  return (propia ? [propia] : []).concat([
+    'https://drive.google.com/uc?id=' + FAVICON_ID + '&.png',
+    'https://lh3.googleusercontent.com/d/' + FAVICON_ID + '#.png',
+    'https://lh3.googleusercontent.com/d/' + FAVICON_ID
+  ]);
+}
+
 function doGet() {
-  var url = PropertiesService.getScriptProperties().getProperty('FAVICON_URL') || ('https://lh3.googleusercontent.com/d/' + FAVICON_ID);
-  return HtmlService.createTemplateFromFile('Index').evaluate()
+  var salida = HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle('Carteles de encomiendas — Citek')
-    .setFaviconUrl(url)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  var urls = iconosPosibles_();
+  for (var i = 0; i < urls.length; i++) {
+    try { salida.setFaviconUrl(urls[i]); console.log('Favicon aceptado: ' + urls[i]); break; }
+    catch (e) { console.warn('Favicon rechazado (' + urls[i] + '): ' + e); }
+  }
+  return salida;
 }
 
 // Permite incluir Styles y JavaScript dentro de Index mediante <?!= include('...') ?>
