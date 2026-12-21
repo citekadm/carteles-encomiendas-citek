@@ -363,3 +363,11 @@ La versión solo se acepta cuando todos los puntos críticos están verificados,
 6. Acceso restringido a usuarios autorizados.
 
 Registrar para cada prueba: fecha, resultado, navegador, observaciones y evidencia cuando corresponda.
+
+## 17. Linerless y cajas por pallet manual (especificación 15.12)
+
+- [ ] Autopruebas (`autopruebas()`): linerless 40 sí / 41 no en los 5 clientes; 85 en DISCO = 40 + 40 + 5; cajas, film y linerless siempre en pallets separados (también en HENDERSON).
+- [ ] Cajas por pallet manual: 100 blancas con 60 = 60 + 40; 100 linerless con 25 = 4 pallets; vacío = automático; `0`, `abc`, `1000`, `-1` y `1.5` se rechazan; en HENDERSON no hay pallet mixto con valor manual.
+- [ ] Casos m20 a m23 de `casos_mayorista.json` sin desbordes y con las hojas esperadas.
+- [ ] Revisar en pantalla que el campo Linerless entra en el lugar libre y que la nota de máximos muestra «40 de linerless» (o el valor manual).
+- [ ] Imprimir un pallet de LINERLESS desde Chrome y revisar que «LINERLESS» entra en la fila TIPO.
