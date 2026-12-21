@@ -528,3 +528,9 @@ Pedido del usuario: un subapartado aparte para generar carteles de **ventas por 
 8. **La etiqueta de la fila de bultos es `BULTOS`** (como en la muestra de Devoto) y el texto es `n DE N`.
 9. Tamaños relativos de las filas (nombre 2,6 / cajas 2 / tipo 2,4 / fecha 2 / bultos 2,6) y proporciones de la grilla: a ajustar tras la primera impresión real.
 10. Duración del giro del cubo (0,7 s) y ubicación del botón de modo en el encabezado.
+
+### 15.12 Linerless y cajas por pallet manual (2026-12-21)
+
+- **Modelo nuevo `Linerless`** (rollos de etiquetas linerless), con su propio campo de cajas en el espacio libre de «Cajas a enviar». Máximo **40 cajas por pallet para todos los clientes** (`tope.liner` en `CFG_MAY`). Se imprime como `LINERLESS` en la fila TIPO.
+- **Nunca comparte pallet** con cajas de etiquetas ni con film, tampoco en HENDERSON (el pallet mixto de 24 + 18 no incluye linerless). Se arma al final, después de cajas y film. Pendiente de confirmar: si HENDERSON puede juntar linerless con otros modelos.
+- **«Cajas por pallet (opcional)»**: campo extra, vacío = armado automático de siempre. Si se escribe un entero de 1 a 999, ese valor reemplaza el máximo de todos los modelos del envío y se desactiva el pallet mixto de HENDERSON. Un valor inválido bloquea la generación. «Nuevo envío» lo vacía.

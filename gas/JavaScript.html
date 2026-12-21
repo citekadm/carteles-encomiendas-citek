@@ -483,6 +483,18 @@
     em.cli = 'otro'; em.nombre = '  '; eq('manual sin nombre no genera', Mayorista.validar(em).ok, false);
     em.nombre = 'Kiosco'; eq('manual con nombre genera', Mayorista.validar(em).ok, true);
     em.fecha = ''; eq('sin fecha no genera', Mayorista.validar(em).ok, false);
+    // linerless: 40 por pallet para todos los clientes, siempre en pallets propios
+    ['disco', 'devoto', 'tata', 'henderson', 'otro'].forEach(function (c) { eq(c + ' linerless 40 ok', pv(c, { l: 40 }).ok, true); eq(c + ' linerless 41 no', pv(c, { l: 41 }).ok, false); });
+    eq('linerless 85 en disco: 40, 40, 5', forma(arm('disco', { l: 85 })), '40l | 40l | 5l'); eq('disco cajas y linerless separados', forma(arm('disco', { b: 84, l: 40 })), '84b | 40l');
+    eq('henderson no junta linerless con cajas', forma(arm('henderson', { b: 10, l: 5 })), '10b | 5l'); eq('henderson no junta linerless con film', forma(arm('henderson', { f5: 5, l: 5 })), '5f5 | 5l');
+    eq('pallet con linerless y cajas no', pv('henderson', { b: 1, l: 1 }).ok, false);
+    // cajas por pallet manual (opcional)
+    var vp = Mayorista.validarPorPallet; eq('manual vacío = automático', vp('').valor, null); eq('manual 60', vp(' 60 ').valor, 60);
+    ['0', 'abc', '1000', '-1', '1.5'].forEach(function (t) { eq('manual rechaza "' + t + '"', vp(t).ok, false); });
+    eq('manual 60: 100 blancas = 60 + 40', forma(Mayorista.armar('disco', { b: '100' }, 60)), '60b | 40b'); eq('manual 25: 100 linerless = 4 pallets', Mayorista.armar('disco', { l: '100' }, 25).porPallet.length, 4);
+    eq('manual desactiva el mixto de henderson', forma(Mayorista.armar('henderson', { b: '24', f5: '18' }, 60)), '24b | 18f5');
+    eq('envío con manual 60', Mayorista.validar({ cli: 'disco', nombre: '', fecha: '2026-11-26', cajas: { b: '100' }, porPallet: '60' }).porPallet.length, 2);
+    eq('manual inválido bloquea', Mayorista.validar({ cli: 'disco', nombre: '', fecha: '2026-11-26', cajas: { b: '100' }, porPallet: 'x' }).ok, false);
     console.log(fallos.length ? 'FALLOS (' + fallos.length + ' de ' + total + '):\n' + fallos.join('\n') : 'Autopruebas OK: ' + total + ' comprobaciones.');
     return { total: total, fallos: fallos };
   };
@@ -723,17 +735,18 @@
       { id: 'v',  nombre: '60x44 VERDE',  tipo: '60X44 VERDE',  grupo: 'caja' },
       { id: 'c',  nombre: '60x30',        tipo: '60X30',        grupo: 'caja' },
       { id: 'f5', nombre: 'Film 500',     tipo: 'FILM 500',     grupo: 'film' },
-      { id: 'f3', nombre: 'Film 350',     tipo: 'FILM 350',     grupo: 'film' }
+      { id: 'f3', nombre: 'Film 350',     tipo: 'FILM 350',     grupo: 'film' },
+      { id: 'l',  nombre: 'Linerless',    tipo: 'LINERLESS',    grupo: 'liner' }
     ],
     // mezcla: false = un solo modelo por hoja; true = se pueden combinar modelos del mismo grupo (nunca cajas con film).
     // mixto (solo HENDERSON): un pallet puede llevar cajas Y film a la vez, pero solo si no pasa de esos topes (24 de cajas y 18 de film). Sin mixto, cajas y film nunca comparten pallet.
     // tope: máximo de cajas por pallet y por grupo (film 42 = lo que viene cerrado de fábrica). provisional: el valor no está confirmado.
     clientes: [
-      { id: 'disco',     nombre: 'DISCO',     mezcla: false, tope: { caja: 84,  film: 18 } },
-      { id: 'devoto',    nombre: 'DEVOTO',    mezcla: false, tope: { caja: 84,  film: 18 } },
-      { id: 'tata',      nombre: 'TA-TA SA',  mezcla: false, tope: { caja: 100, film: 42 } },
-      { id: 'henderson', nombre: 'HENDERSON', mezcla: true,  tope: { caja: 100, film: 42 }, mixto: { caja: 24, film: 18 } },
-      { id: 'otro',      nombre: '',          mezcla: false, tope: { caja: 100, film: 42 }, provisional: { caja: true } } // ingreso manual (la regla de cajas del manual no está confirmada)
+      { id: 'disco',     nombre: 'DISCO',     mezcla: false, tope: { caja: 84, film: 18, liner: 40 } },
+      { id: 'devoto',    nombre: 'DEVOTO',    mezcla: false, tope: { caja: 84, film: 18, liner: 40 } },
+      { id: 'tata',      nombre: 'TA-TA SA',  mezcla: false, tope: { caja: 100, film: 42, liner: 40 } },
+      { id: 'henderson', nombre: 'HENDERSON', mezcla: true,  tope: { caja: 100, film: 42, liner: 40 }, mixto: { caja: 24, film: 18 } },
+      { id: 'otro',      nombre: '',          mezcla: false, tope: { caja: 100, film: 42, liner: 40 }, provisional: { caja: true } } // ingreso manual (la regla de cajas del manual no está confirmada)
     ]
   };
   var MSG_VACIO = 'Cargá al menos una caja.', MSG_CLI = 'Elegí el cliente.', MSG_NOMBRE = 'Escribí el nombre del cliente.';
@@ -742,6 +755,21 @@
     cliente: function (id) {
       for (var i = 0; i < CFG_MAY.clientes.length; i++) if (CFG_MAY.clientes[i].id === id) return CFG_MAY.clientes[i];
       return null;
+    },
+    // Cajas por pallet fijadas a mano (opcional): reemplaza el máximo de todos los modelos y desactiva el pallet mixto de HENDERSON.
+    efectivo: function (id, ov) {
+      var c = Mayorista.cliente(id);
+      if (!c || !ov) return c;
+      var o = {}; Object.keys(c).forEach(function (k) { o[k] = c[k]; });
+      o.tope = { caja: ov, film: ov, liner: ov }; delete o.mixto;
+      return o;
+    },
+    // '' = automático (valor null); si no, entero de 1 a 999.
+    validarPorPallet: function (t) {
+      t = String(t == null ? '' : t).trim();
+      if (t === '') return { ok: true, valor: null };
+      if (!/^\d{1,3}$/.test(t) || parseInt(t, 10) < 1) return { ok: false, mensaje: 'Cajas por pallet (manual): ingresá un entero de 1 a 999 o dejalo vacío.' };
+      return { ok: true, valor: parseInt(t, 10) };
     },
     // Nombre impreso: en mayúsculas; el cliente manual usa el texto escrito.
     nombre: function (id, manual) {
@@ -764,8 +792,8 @@
       return { ok: true, dd: m[3], mm: m[2], aa: m[1].slice(2) };
     },
     // Un pallet: vals = {idModelo: texto}. Devuelve {ok, total, lineas:[{id,tipo,grupo,n}], errores:[]}.
-    validarPallet: function (cliId, vals) {
-      var cli = Mayorista.cliente(cliId), errores = [], lineas = [], total = 0, malos = false;
+    validarPallet: function (cliId, vals, ov) {
+      var cli = Mayorista.efectivo(cliId, ov), errores = [], lineas = [], total = 0, malos = false;
       CFG_MAY.modelos.forEach(function (m) {
         var n = Mayorista.cantidad(vals[m.id]);
         if (isNaN(n)) { malos = true; errores.push('«' + m.nombre + '»: ingresá solo números enteros.'); return; }
@@ -775,12 +803,13 @@
       if (!lineas.length) errores.push(MSG_VACIO);
       else if (cli && !cli.mezcla && lineas.length > 1) errores.push((cli.id === 'otro' ? 'Este cliente' : cli.nombre) + ' lleva un solo modelo por hoja.');
       else if (cli) {
-        var g = { caja: 0, film: 0 };
+        var g = { caja: 0, film: 0, liner: 0 };
         lineas.forEach(function (l) { g[l.grupo] += l.n; });
-        if (g.caja && g.film && !cli.mixto) errores.push('No se mezclan cajas con film en un mismo pallet.');
+        if (g.liner && (g.caja || g.film)) errores.push('Linerless no se mezcla con otros modelos en un mismo pallet.');
+        else if (g.caja && g.film && !cli.mixto) errores.push('No se mezclan cajas con film en un mismo pallet.');
         else if (g.caja && g.film) {
           if (g.caja > cli.mixto.caja || g.film > cli.mixto.film) errores.push('Un pallet que mezcla cajas con film admite hasta ' + cli.mixto.caja + ' cajas y ' + cli.mixto.film + ' de film (hay ' + g.caja + ' y ' + g.film + ').');
-        } else ['caja', 'film'].forEach(function (k) {
+        } else ['caja', 'film', 'liner'].forEach(function (k) {
           if (g[k] > cli.tope[k]) errores.push('Máximo ' + cli.tope[k] + (k === 'film' ? ' cajas de film' : ' cajas') + ' por pallet (hay ' + g[k] + ').');
         });
       }
@@ -797,8 +826,8 @@
     // - Cajas y film no comparten pallet (primero se arman los de cajas y después los de film), salvo HENDERSON: ahí los restos chicos van juntos (cli.mixto).
     //   Orden de los modelos: el de CFG_MAY.
     // Devuelve {ok, errores, porPallet:[{lineas:[{id,tipo,grupo,n}], total}], cajas:total}.
-    armar: function (cliId, cajas) {
-      var cli = Mayorista.cliente(cliId), errores = [], tot = {}, hay = false, malos = false, suma = 0;
+    armar: function (cliId, cajas, ov) {
+      var cli = Mayorista.efectivo(cliId, ov), errores = [], tot = {}, hay = false, malos = false, suma = 0;
       CFG_MAY.modelos.forEach(function (m) {
         var n = Mayorista.cantidad(cajas[m.id]);
         if (isNaN(n)) { malos = true; errores.push('«' + m.nombre + '»: ingresá solo números enteros.'); return; }
@@ -807,7 +836,7 @@
       if (malos) return { ok: false, errores: errores, porPallet: [], cajas: 0 };
       if (!hay) return { ok: false, errores: [MSG_VACIO], porPallet: [], cajas: 0 };
       if (!cli) return { ok: false, errores: [], porPallet: [], cajas: suma }; // el aviso «Elegí el cliente» lo agrega validar()
-      var pallets = [], porGrupo = { caja: [], film: [] }, grupos = ['caja', 'film'];
+      var pallets = [], porGrupo = { caja: [], film: [], liner: [] }, grupos = ['caja', 'film', 'liner']; // linerless va aparte, al final
       grupos.forEach(function (g) {
         var modelos = CFG_MAY.modelos.filter(function (m) { return m.grupo === g && tot[m.id] > 0; }), tope = cli.tope[g], actual = null, libre = 0;
         modelos.forEach(function (m) {
@@ -829,7 +858,7 @@
         uF.forEach(function (l) { uC.push(l); });
         porGrupo.film.pop();
       }
-      pallets = porGrupo.caja.concat(porGrupo.film);
+      pallets = porGrupo.caja.concat(porGrupo.film, porGrupo.liner);
       var por = pallets.map(function (ls) { var t = 0; ls.forEach(function (l) { t += l.n; }); return { lineas: ls, total: t }; });
       if (por.length > CFG_MAY.maxPallets) {
         return { ok: false, errores: ['Con esas cantidades hacen falta ' + por.length + ' pallets y el máximo por envío es ' + CFG_MAY.maxPallets + '. Dividí el envío.'], porPallet: [], cajas: suma };
@@ -842,7 +871,8 @@
       if (!cli) errores.push(MSG_CLI);
       else if (cli.id === 'otro' && !String(est.nombre || '').trim()) errores.push(MSG_NOMBRE);
       var f = Mayorista.validarFecha(est.fecha); if (!f.ok) errores.push(f.mensaje);
-      var a = Mayorista.armar(est.cli, est.cajas);
+      var po = Mayorista.validarPorPallet(est.porPallet); if (!po.ok) errores.push(po.mensaje);
+      var a = Mayorista.armar(est.cli, est.cajas, po.valor);
       a.errores.forEach(function (m) { errores.push(m); });
       // Más pallets de los que entran en un viaje: solo advertencia, no bloquea.
       var avisos = [], n = a.porPallet.length;
@@ -923,14 +953,14 @@
   function dos(n) { return (n < 10 ? '0' : '') + n; }
   function hoyISO() { var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
   function cajasVacias() { var c = {}; CFG_MAY.modelos.forEach(function (m) { c[m.id] = ''; }); return c; }
-  function estMayVacio() { return { cli: '', nombre: '', fecha: hoyISO(), cajas: cajasVacias(), intentado: false }; }
+  function estMayVacio() { return { cli: '', nombre: '', fecha: hoyISO(), cajas: cajasVacias(), porPallet: '', intentado: false }; }
 
   var ICONO_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'; // constante propia: no incluye datos
   function notaM() {
-    var c = Mayorista.cliente(estMay.cli), t = $('m-nota');
+    var c = Mayorista.efectivo(estMay.cli, Mayorista.validarPorPallet(estMay.porPallet).valor), t = $('m-nota');
     if (!c) { t.textContent = 'Cargá las cajas de cada modelo: los pallets se arman solos. Elegí un cliente para ver sus máximos por pallet.'; return; }
     var prov = function (k) { return c.provisional && c.provisional[k] ? ' (provisional)' : ''; };
-    t.textContent = 'Máximo por pallet: ' + c.tope.caja + ' cajas' + prov('caja') + ' · ' + c.tope.film + ' de film' + prov('film') + '. ' +
+    t.textContent = 'Máximo por pallet: ' + c.tope.caja + ' cajas' + prov('caja') + ' · ' + c.tope.film + ' de film' + prov('film') + ' · ' + c.tope.liner + ' de linerless. ' +
       (c.mezcla ? 'Los modelos de cajas (o de film) se completan juntos en cada pallet.' + (c.mixto ? ' Cajas y film van juntos solo si son hasta ' + c.mixto.caja + ' de cajas y ' + c.mixto.film + ' de film.' : ' Nunca cajas con film.') : 'Un solo modelo por hoja.');
   }
   function construirClientesM() {
@@ -986,7 +1016,7 @@
   function volcarM() { // estado -> formulario
     CFG_MAY.clientes.forEach(function (c) { $('m-cli-' + c.id).checked = estMay.cli === c.id; });
     $('m-otro').hidden = estMay.cli !== 'otro'; $('m-nombre').value = estMay.nombre;
-    $('m-fecha').value = estMay.fecha;
+    $('m-fecha').value = estMay.fecha; $('m-porpallet').value = estMay.porPallet;
     CFG_MAY.modelos.forEach(function (m) { $('m-q-' + m.id).value = estMay.cajas[m.id]; });
     notaM(); resumenM();
   }
@@ -999,6 +1029,7 @@
     renderMayorista();
   }
   $('m-nombre').addEventListener('input', function () { estMay.nombre = this.value; resumenM(); });
+  $('m-porpallet').addEventListener('input', function () { estMay.porPallet = this.value; notaM(); resumenM(); });
   ['input', 'change'].forEach(function (t) { $('m-fecha').addEventListener(t, function () { estMay.fecha = this.value; resumenM(); }); });
 
   // Cambio de modo: la cara actual gira como un cubo hacia la izquierda y entra la otra (CSS en Styles.html).

@@ -61,6 +61,7 @@ for (const c of mayoristas) {
   if (c.nombre) await p.fill('#m-nombre', c.nombre);
   await p.fill('#m-fecha', c.fecha || '');
   for (const [m, v] of Object.entries(c.cajas)) await p.fill('#m-q-' + m, v);
+  if (c.porPallet) await p.fill('#m-porpallet', c.porPallet);
   const t0 = Date.now();
   await p.click('#b-generar');
   await p.waitForTimeout(400);

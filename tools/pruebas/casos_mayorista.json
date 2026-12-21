@@ -204,5 +204,48 @@
   "cajas": {},
   "pallets": 0,
   "paginas": 0
+ },
+ {
+  "id": "m20_disco_linerless_85",
+  "cli": "disco",
+  "fecha": "2026-11-26",
+  "cajas": {
+   "l": "85"
+  },
+  "pallets": 3,
+  "paginas": 3
+ },
+ {
+  "id": "m21_henderson_cajas_y_linerless",
+  "cli": "henderson",
+  "fecha": "2026-11-26",
+  "cajas": {
+   "b": "10",
+   "l": "5"
+  },
+  "pallets": 2,
+  "paginas": 2
+ },
+ {
+  "id": "m22_disco_pallet_manual_60",
+  "cli": "disco",
+  "fecha": "2026-11-26",
+  "cajas": {
+   "b": "100"
+  },
+  "porPallet": "60",
+  "pallets": 2,
+  "paginas": 2
+ },
+ {
+  "id": "m23_mal_pallet_manual_invalido",
+  "cli": "disco",
+  "fecha": "2026-11-26",
+  "cajas": {
+   "b": "20"
+  },
+  "porPallet": "abc",
+  "pallets": 0,
+  "paginas": 0
  }
 ]
