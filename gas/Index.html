@@ -94,6 +94,7 @@
             <label class="f" id="l-m-cli">Cliente</label>
             <div class="opc-grid" id="m-clientes" role="radiogroup" aria-labelledby="l-m-cli"></div>
             <div id="m-otro" hidden><label class="f" for="m-nombre">Nombre del cliente</label><input type="text" id="m-nombre" autocomplete="off" maxlength="40"></div>
+            <label class="toast toast-suma"><input type="checkbox" class="toast-in" id="m-sumar"><span class="toast-box"><span class="toast-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="toast-tx"><b>Sumar pedidos DISCO + DEVOTO</b><small></small></span></span></label>
           </section>
           <section class="card">
             <h2>Fecha de entrega</h2>
@@ -105,7 +106,9 @@
           <section class="card">
             <h2>Cajas a enviar</h2>
             <p id="m-nota" class="nota"></p>
+            <label class="f" id="m-tit-1" hidden>Pedido DISCO</label>
             <div class="pal-campos cajas-m" id="m-cajas"></div>
+            <div id="m-cajas-d-wrap" hidden><label class="f">Pedido DEVOTO</label><div class="pal-campos cajas-m" id="m-cajas-d"></div></div>
             <label class="f" for="m-porpallet">Cajas por pallet (opcional)</label>
             <input type="text" id="m-porpallet" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="Automático">
           </section>

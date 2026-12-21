@@ -57,10 +57,11 @@ await p.waitForTimeout(900); // espera el giro del cubo
 console.log('modo mayorista | cara visible:', await p.evaluate(() => (document.getElementById('cara-may').hidden ? 'NO' : 'sí') + ', encomiendas oculta: ' + document.getElementById('cara-enc').hidden));
 for (const c of mayoristas) {
   await p.click('#b-nuevo');
-  await p.click('#m-cli-' + c.cli, { force: true });
+  if (c.sumar) await p.click('#m-sumar', { force: true }); else await p.click('#m-cli-' + c.cli, { force: true });
   if (c.nombre) await p.fill('#m-nombre', c.nombre);
   await p.fill('#m-fecha', c.fecha || '');
   for (const [m, v] of Object.entries(c.cajas)) await p.fill('#m-q-' + m, v);
+  for (const [m, v] of Object.entries(c.cajasD || {})) await p.fill('#m-qd-' + m, v);
   if (c.porPallet) await p.fill('#m-porpallet', c.porPallet);
   const t0 = Date.now();
   await p.click('#b-generar');
@@ -80,12 +81,14 @@ for (const c of mayoristas) {
       if (cartel.scrollHeight > cartel.clientHeight + 1 || cartel.scrollWidth > cartel.clientWidth + 1) out.mal.push('hoja ' + (i + 1) + ' desborda');
     });
     out.aviso = document.getElementById('avisos').textContent;
+    out.clientes = [...document.querySelectorAll('#impresion .hoja-m')].map(h => h.querySelector('.f-mcli').textContent + ' ' + h.querySelector('.f-mn').textContent + '/' + h.querySelector('.f-mnn').textContent).join(', ');
     out.resumen = document.getElementById('m-resumen-txt').textContent.split('\n')[0];
     out.textos = [...document.querySelectorAll('#impresion .hoja-m:first-child .fit')].map(e => e.textContent.replace(/\n/g, ' / ')).join(' | ');
     return out;
   });
   if (r.hojas !== c.pallets) r.mal.push('HOJAS: esperaba ' + c.pallets + ' y hay ' + r.hojas);
   console.log(c.id, '|', ms + ' ms | hojas', r.hojas, '| desbordes:', r.mal.length ? r.mal.slice(0, 5).join(', ') : 'ninguno', r.aviso ? '| AVISO: ' + r.aviso : '');
+  if (c.sumar && r.hojas) console.log('   hojas:', r.clientes);
   console.log('   hoja 1:', r.textos || '(sin hojas)', '|', r.resumen);
   if (r.hojas) console.log('   tamaños de la hoja 1:', JSON.stringify(r.tam));
   await p.screenshot({ path: path.join(salida, c.id + '.png'), fullPage: false });
