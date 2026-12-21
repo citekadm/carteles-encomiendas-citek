@@ -493,7 +493,7 @@
     eq('sumar: ok sin elegir cliente', vs.ok, true); eq('sumar: 3 + 2 = 5 pallets', vs.porPallet.length, 5); eq('sumar: 420 cajas', vs.cajas, 420);
     eq('sumar: numeración seguida', ds.map(function (x) { return x.n + '/' + x.total; }).join(' '), '1/5 2/5 3/5 4/5 5/5');
     eq('sumar: cliente de cada hoja', ds.map(function (x) { return x.cliente; }).join(), 'DISCO,DISCO,DISCO,DEVOTO,DEVOTO');
-    eq('sumar: advertencia de viajes por el total', /2 viajes/.test(vs.avisos[0]), true);
+    eq('sumar: sin advertencia de viajes (5 pallets)', vs.avisos.length, 0);
     es.cajasD = { b: '' }; eq('sumar: solo DISCO', Mayorista.validar(es).porPallet.length, 3);
     es.cajas = { b: '' }; es.cajasD = { v: '10' }; eq('sumar: solo DEVOTO', Mayorista.descriptores(es, Mayorista.validar(es)).map(function (x) { return x.cliente + x.n + '/' + x.total; }).join(), 'DEVOTO1/1');
     es.cajasD = { v: '' }; eq('sumar: sin cajas no genera', Mayorista.validar(es).ok, false);
@@ -908,9 +908,9 @@
         a1.porPallet.forEach(function (r) { por.push({ lineas: r.lineas, total: r.total, cli: est.cli }); });
       }
       if (!okA) por = [];
-      // Más pallets de los que entran en un viaje (en total, también al sumar pedidos): solo advertencia, no bloquea.
+      // Más pallets de los que entran en un viaje: solo advertencia, no bloquea. Al sumar pedidos de DISCO y DEVOTO no se aplica.
       var avisos = [], n = por.length;
-      if (okA && n > CFG_MAY.palletsPorViaje) avisos.push('Este envío tiene ' + n + ' pallets y por viaje entran ' + CFG_MAY.palletsPorViaje + ': hacen falta ' + Math.ceil(n / CFG_MAY.palletsPorViaje) + ' viajes.');
+      if (okA && !est.sumar && n > CFG_MAY.palletsPorViaje) avisos.push('Este envío tiene ' + n + ' pallets y por viaje entran ' + CFG_MAY.palletsPorViaje + ': hacen falta ' + Math.ceil(n / CFG_MAY.palletsPorViaje) + ' viajes.');
       return { ok: !errores.length && okA, errores: errores, avisos: avisos, porPallet: por, fecha: f, cajas: cajas };
     },
     // Un descriptor por pallet (= una hoja): numeración correlativa 1 a N; la fecha y el cliente se repiten.
